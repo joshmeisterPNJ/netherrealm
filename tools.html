@@ -1,0 +1,2034 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Electronic music venues in London, Paris, Berlin, Amsterdam and Nantes, mapped by city colour and intensity.">
+<meta name="theme-color" content="#050506">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="netherRealm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>html,body{margin:0;background:#050506}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>netherRealm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=DM+Mono:wght@300;400;500&family=Newsreader:opsz,wght@6..72,200..600&display=swap">
+<style>
+:root{
+  --void:#050506; --void-2:#0b0b0d; --ink:#f2f0ee; --ink-dim:#9b9a9e; --ink-faint:#5e5d63;
+  --line:#22222a; --panel:#0e0e11; --warn:#c9a227;
+  --disp:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --read:"Newsreader",Georgia,serif;
+  --mono:"DM Mono",ui-monospace,Menlo,monospace;
+  --city:#888; --city-soft:#888;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--void);color:var(--ink);
+  font-family:var(--disp);overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+#stage{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+#stage.grabbing{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+
+.lbl{position:absolute;top:0;left:0;will-change:transform;transform:translate3d(-9999px,0,0);
+  text-align:center;white-space:nowrap;pointer-events:none}
+.lbl-city .n{font-family:var(--disp);font-variation-settings:"wdth" 118,"wght" 700;
+  font-size:clamp(18px,4.2vw,30px);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink);text-shadow:0 2px 24px rgba(0,0,0,.9)}
+.lbl-city .c{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  color:rgba(255,255,255,.42);margin-top:6px}
+.lbl-ven{transform-origin:50% 0}
+.lbl-ven .n{font-family:var(--disp);font-variation-settings:"wdth" 96,"wght" 600;
+  font-size:12.5px;letter-spacing:.055em;color:var(--ink);text-shadow:0 1px 10px #000,0 0 22px #000}
+.lbl-ven .a{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-faint);margin-top:3px}
+.lbl-ven.is-draft .n::after{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;
+  border:1px solid var(--warn);margin-left:6px;vertical-align:middle;opacity:.75}
+.lbl.dim{opacity:.18;transition:opacity .3s}
+@media (max-width:640px){ .lbl-ven .a{display:none} .lbl-ven .n{font-size:11.5px} }
+.lbl-core{text-align:center}
+.lbl-core .n{font-family:var(--disp);font-variation-settings:"wdth" 106,"wght" 700;
+  font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);
+  text-shadow:0 1px 12px #000}
+.lbl-core .c{font-family:var(--mono);font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ink-faint);margin-top:5px}
+@media (max-width:640px){
+  .lbl-core .n{font-size:10px;letter-spacing:.1em;font-variation-settings:"wdth" 92,"wght" 700}
+  .lbl-core .c{display:none}
+}
+.mapmode .lbl-ven .a{display:none}
+.mapmode .lbl-ven .n{font-size:11.5px;font-variation-settings:"wdth" 92,"wght" 600}
+.lbl-ven.is-hot .n{color:#fff}
+.lbl-ven.is-hot .a{color:var(--ink-dim)}
+.dist{display:flex;align-items:flex-end;gap:6px;height:92px}
+.dcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
+.dbar{width:100%;border-radius:1px}
+.dn{font-family:var(--mono);font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dk{font-family:var(--mono);font-size:8.5px;color:var(--ink-faint)}
+.dlegend{display:flex;justify-content:space-between;margin-top:8px;
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint)}
+
+/* ---------- chrome ---------- */
+#top{position:fixed;top:0;left:0;right:0;padding:calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 16px calc(18px + env(safe-area-inset-left));display:flex;align-items:flex-start;
+  justify-content:space-between;gap:12px;pointer-events:none;z-index:5}
+#brand{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;
+  color:var(--ink-faint);pointer-events:auto}
+#brand b{color:var(--ink-dim);font-weight:400}
+#clock{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-align:right;color:var(--ink-faint);
+  pointer-events:auto;line-height:1.7}
+#clock .t{color:var(--city-soft);font-variant-numeric:tabular-nums}
+#clock .ph{text-transform:uppercase;letter-spacing:.2em}
+
+#back{position:fixed;top:calc(52px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));z-index:6;display:none;align-items:center;gap:9px;
+  background:none;border:0;padding:8px 0;color:var(--ink-dim);cursor:pointer;
+  font-family:var(--mono);font-size:10px;letter-spacing:.24em;text-transform:uppercase}
+#back.on{display:flex}
+#back:hover{color:var(--ink)}
+#back .ar{display:inline-block;width:16px;height:1px;background:currentColor;position:relative}
+#back .ar::before{content:"";position:absolute;left:0;top:-3px;width:7px;height:7px;
+  border-left:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg)}
+
+#hint{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ink-faint);pointer-events:none;transition:opacity .5s}
+
+/* intensity legend, city view */
+#legend{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));z-index:5;display:none;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+#legend.on{display:flex}
+#legend .ramp{display:flex;gap:3px}
+#legend .ramp i{width:13px;height:13px;border-radius:50%;display:block}
+
+/* ---------- panel ---------- */
+#panel{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);
+  display:flex;flex-direction:column;visibility:hidden;opacity:0;
+  transition:opacity .34s ease, transform .34s cubic-bezier(.16,.84,.34,1), visibility .34s}
+@media (max-width:820px){
+  #panel{left:0;right:0;bottom:0;max-height:82svh;padding-bottom:env(safe-area-inset-bottom);border-radius:20px 20px 0 0;border-bottom:0;
+    transform:translateY(14px)}
+}
+@media (min-width:821px){
+  #panel{top:0;right:0;bottom:0;width:min(460px,42vw);border-radius:0;border-right:0;border-top:0;border-bottom:0;
+    transform:translateX(16px)}
+}
+#panel.on{visibility:visible;opacity:1;transform:none}
+#panel::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--city);opacity:.85}
+.pscroll{overflow-y:auto;overscroll-behavior:contain;padding:26px 24px 34px}
+@media (max-width:820px){.pscroll{padding-top:20px}}
+
+.grip{width:36px;height:3px;border-radius:2px;background:#2a2a32;margin:10px auto 0;flex:none}
+@media (min-width:821px){.grip{display:none}}
+
+#pclose{position:absolute;top:14px;right:14px;z-index:2;width:32px;height:32px;border-radius:50%;
+  border:1px solid var(--line);background:#141419;color:var(--ink-dim);cursor:pointer;font-size:15px;line-height:1}
+#pclose:hover{color:var(--ink);border-color:#39394a}
+
+.p-eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--city-soft);display:flex;align-items:center;gap:8px}
+.p-name{font-family:var(--disp);font-variation-settings:"wdth" 112,"wght" 700;
+  font-size:clamp(26px,6vw,38px);line-height:1.02;letter-spacing:-.005em;text-transform:uppercase;
+  margin:12px 0 0;text-wrap:balance}
+.p-line{font-family:var(--read);font-size:17px;line-height:1.45;color:var(--ink-dim);margin:12px 0 0;max-width:38ch}
+
+.p-meter{display:flex;align-items:center;gap:11px;margin:20px 0 0}
+.p-meter .bars{display:flex;gap:4px}
+.p-meter .bars i{width:26px;height:6px;border-radius:1px;background:#1c1c22;display:block}
+.p-meter .cap{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+
+.p-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);margin:22px 0 0}
+.p-facts div{background:var(--panel);padding:12px 13px}
+.p-facts dt{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint)}
+.p-facts dd{margin:6px 0 0;font-family:var(--disp);font-variation-settings:"wdth" 100,"wght" 500;
+  font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+.p-h{font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--ink-faint);margin:28px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.p-body{font-family:var(--read);font-size:15.5px;line-height:1.62;color:#c8c6ca;max-width:42ch}
+
+.rooms{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line)}
+.room{background:var(--panel);padding:13px 14px;display:grid;grid-template-columns:14px 1fr;gap:12px;align-items:start}
+.room .dot{width:14px;height:14px;border-radius:50%;margin-top:3px}
+.room .rn{font-family:var(--disp);font-variation-settings:"wdth" 100,"wght" 600;font-size:13.5px;letter-spacing:.02em}
+.room .rt{font-family:var(--read);font-size:14px;line-height:1.5;color:var(--ink-dim);margin-top:4px}
+
+.nights{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px}
+.nights li{font-family:var(--read);font-size:14.5px;color:#c8c6ca;padding-left:16px;position:relative}
+.nights li::before{content:"";position:absolute;left:0;top:9px;width:7px;height:1px;background:var(--city);opacity:.8}
+.equiv{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+  background:#0a0a0d;border:1px solid var(--line);padding:13px 14px;transition:border-color .2s,background .2s}
+.equiv:hover{border-color:var(--city);background:#101015}
+.equiv .dot{width:16px;height:16px;border-radius:50%;flex:none}
+.equiv .t{flex:1;display:block}
+.equiv .cn{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ink-faint)}
+.equiv .vn{display:block;font-family:var(--disp);font-variation-settings:"wdth" 104,"wght" 600;
+  font-size:14px;margin-top:4px;color:var(--ink)}
+.equiv .ar{color:var(--ink-faint);font-size:15px}
+
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+.tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink-dim)}
+
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.links a{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  padding:11px 15px;border:1px solid var(--line);color:var(--ink);text-decoration:none;
+  display:flex;align-items:center;gap:8px;transition:border-color .2s,background .2s}
+.links a:hover{border-color:var(--city);background:#141419}
+.links a::after{content:"↗";opacity:.4;font-size:11px}
+
+.nowbar{display:flex;align-items:center;gap:9px;margin:20px 0 0;padding:11px 13px;border:1px solid var(--line);background:#0a0a0d}
+.nowbar .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.nowbar b{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+.nowbar em{font-family:var(--read);font-style:normal;font-size:13.5px;color:var(--ink-dim)}
+.flagbar{display:flex;gap:9px;align-items:flex-start;margin:22px 0 0;padding:12px 13px;
+  border:1px solid #2a2410;background:#14120a}
+.flagbar .k{width:6px;height:6px;border-radius:50%;border:1px solid var(--warn);margin-top:5px;flex:none}
+.flagbar p{margin:0;font-family:var(--read);font-size:13.5px;line-height:1.5;color:#a99a6a}
+
+/* editor */
+.edtoggle{margin:26px 0 0;width:100%;padding:12px;background:none;border:1px dashed #2c2c36;color:var(--ink-faint);
+  font-family:var(--mono);font-size:10px;letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
+.edtoggle:hover{color:var(--ink-dim);border-color:#3a3a48}
+#editor{display:none;margin-top:18px;flex-direction:column;gap:16px}
+#editor.on{display:flex}
+.f label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink-faint);margin-bottom:7px}
+.f input[type=text],.f textarea{width:100%;background:#0a0a0d;border:1px solid var(--line);color:var(--ink);
+  font-family:var(--read);font-size:15px;padding:10px 11px;border-radius:0;resize:vertical}
+.f input[type=text]{font-family:var(--disp);font-size:14px}
+.f input:focus,.f textarea:focus{outline:2px solid var(--city);outline-offset:-1px;border-color:transparent}
+.pick{display:flex;gap:6px}
+.pick button{flex:1;aspect-ratio:1.6;border:1px solid var(--line);cursor:pointer;position:relative;background:#0a0a0d}
+.pick button span{position:absolute;inset:5px;border-radius:2px}
+.pick button[aria-pressed=true]{border-color:var(--ink)}
+.pick button:focus-visible{outline:2px solid var(--city);outline-offset:2px}
+.erow{display:flex;gap:8px}
+.erow button{flex:1;padding:12px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+.btn-save{background:var(--city);border:0;color:#08080a;font-weight:500}
+.btn-ghost{background:none;border:1px solid var(--line);color:var(--ink-dim)}
+.btn-ghost:hover{color:var(--ink)}
+#esave{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);min-height:12px}
+
+/* city toolbar */
+#tools{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));
+  z-index:6;display:none;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 36px);align-items:center}
+#tools.on{display:flex}
+#tools button{background:#0d0d10;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;
+  padding:10px 13px;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase}
+#tools button:hover{color:var(--ink);border-color:#3a3a48}
+#tools #btnProg{color:var(--city);border-color:var(--city)}
+#tools #btnProg:hover{background:var(--city);color:#08080a}
+#tools #btnOpen{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;
+  color:var(--ink);border-color:#33333f}
+#tools #btnOpen .live{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);flex:none}
+#tools #btnOpen.has-open .live{background:hsl(140 60% 55%);
+  box-shadow:0 0 0 3px hsl(140 60% 55% / .22)}
+#tools #btnOpen:hover{border-color:var(--city)}
+#tools #btnOpen[aria-pressed=true]{background:var(--city);color:#08080a;font-weight:500;border-color:var(--city)}
+#tools #btnOpen[aria-pressed=true] .live{background:#08080a;box-shadow:none}
+#tools .admin{opacity:.5}
+#tools .admin:hover{opacity:1}
+#views{display:inline-flex;border:1px solid var(--line);background:#0d0d10}
+#views button{border:0;background:none;padding:10px 14px}
+#views button[aria-pressed=true]{background:var(--city);color:#08080a;font-weight:500}
+#views button[disabled]{opacity:.32;cursor:not-allowed}
+#views button[disabled]:hover{color:var(--ink-dim)}
+#legend .ramp{gap:4px}
+#legend .ramp button{width:15px;height:15px;border-radius:50%;border:0;padding:0;cursor:pointer;
+  display:block;transition:transform .15s,opacity .15s}
+#legend .ramp button[aria-pressed=false]{opacity:.2;transform:scale(.68)}
+#legend .ramp button:hover{transform:scale(1.18)}
+#legend.filtered{color:var(--city-soft)}
+
+#timebar{position:fixed;left:calc(18px + env(safe-area-inset-left));
+  bottom:calc(68px + env(safe-area-inset-bottom));z-index:6;display:none;gap:6px;align-items:center;
+  flex-wrap:wrap;max-width:calc(100vw - 36px)}
+#timebar.on{display:flex}
+#timebar button{background:#0d0d10;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;
+  padding:7px 10px;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+#timebar button:hover{color:var(--ink)}
+#timebar button[aria-pressed=true]{background:var(--city);color:#08080a;border-color:var(--city)}
+#tdays{display:inline-flex;gap:4px;flex-wrap:wrap}
+#thourwrap{display:inline-flex;align-items:center;padding:0 8px;height:29px;
+  background:#0d0d10;border:1px solid var(--line)}
+#thour{-webkit-appearance:none;appearance:none;width:104px;height:3px;background:#2a2a33;outline:none}
+#thour::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--city);cursor:pointer;border:0}
+#thour::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--city);cursor:pointer;border:0}
+#tread{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-faint);padding-left:2px;min-width:58px}
+#timebar.travelling #tread{color:var(--city-soft)}
+#tools.on ~ #hint{bottom:calc(96px + env(safe-area-inset-bottom))}
+#timebar.on ~ #hint{bottom:calc(140px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,8px);z-index:30;opacity:0;
+  background:#16161b;border:1px solid var(--line);padding:11px 16px;pointer-events:none;
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);
+  transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* narrow screens: the controls wrap, so lift the count line clear of them
+   and move the intensity ramp up under the clock */
+/* the toolbar is bottom-left and the hint is centred, so they collide on any
+   screen narrower than about 1230px - lift the hint whenever the toolbar shows */
+#hint{max-width:calc(100vw - 36px);text-align:center;line-height:1.6}
+@media (max-width:900px){
+  #hint{font-size:9px;letter-spacing:.14em}
+  #legend{top:calc(66px + env(safe-area-inset-top));bottom:auto}
+}
+#prog{position:fixed;inset:0;z-index:40;background:var(--void);display:none;
+  grid-template-rows:auto auto auto 1fr auto;overflow:hidden}
+#progKinds{display:flex;gap:6px;padding:0 20px 12px}
+#progKinds button{background:#0d0d10;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;
+  padding:9px 15px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+#progKinds button:hover{color:var(--ink)}
+#progKinds button[aria-pressed=true]{background:var(--city);border-color:var(--city);color:#08080a}
+.ev.tight i{display:none}
+.ev.tight b{white-space:normal;line-height:1.2;font-size:11px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ev .hd{display:flex;align-items:baseline;gap:7px;min-width:0}
+.ev .hd b{flex:0 1 auto}
+.ev u{flex:none;text-decoration:none;font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-faint);border:1px solid var(--line);
+  padding:1px 4px;border-radius:2px;white-space:nowrap}
+.ev.going u{border-color:rgba(0,0,0,.35);color:rgba(0,0,0,.62)}
+.ev.tight u{display:none}
+.ev{position:relative}
+.ev.isopen{border-style:dashed}
+.ev.isopen b{color:var(--ink-dim)}
+#prog.on{display:grid}
+.prog-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+  padding:calc(18px + env(safe-area-inset-top)) 20px 12px}
+.prog-top h2{margin:0;font-family:var(--disp);font-variation-settings:"wdth" 118,"wght" 800;
+  font-size:clamp(30px,7vw,46px);letter-spacing:.04em;line-height:1;color:var(--city)}
+.prog-top p{margin:7px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--ink-faint)}
+#progClose{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line);
+  background:#141419;color:var(--ink-dim);cursor:pointer;font-size:15px}
+#progClose:hover{color:var(--ink)}
+
+#progDays{display:flex;gap:6px;padding:0 20px 14px;overflow-x:auto;align-items:center}
+#progCount{margin:6px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--city-soft)}
+#progDays button{flex:none;background:#0d0d10;border:1px solid var(--line);cursor:pointer;
+  padding:9px 13px;display:flex;align-items:baseline;gap:7px;color:var(--ink-dim)}
+#progDays button b{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+#progDays button i{font-family:var(--disp);font-style:normal;font-variation-settings:"wght" 700;font-size:15px}
+#progDays button u{text-decoration:none;font-family:var(--mono);font-size:9px;color:var(--city-soft)}
+#progDays button u.none{color:var(--ink-faint)}
+#progDays button[aria-pressed=true]{background:var(--city);border-color:var(--city);color:#08080a}
+#progDays button[aria-pressed=true] u{color:#08080a}
+
+#progBody{overflow:hidden;min-height:0}
+.grid-scroll{height:100%;overflow:auto;padding:0 20px 24px}
+.grid{position:relative;min-height:100%}
+.ruler{position:sticky;top:0;z-index:3;height:24px;margin-left:var(--lab);background:var(--void)}
+.ruler .tick{position:absolute;top:0;font-family:var(--mono);font-size:9px;
+  letter-spacing:.1em;color:var(--ink-faint);transform:translateX(-50%)}
+.row{display:grid;grid-template-columns:var(--lab) 1fr;align-items:stretch;margin-bottom:5px}
+.rowlab{position:sticky;left:0;z-index:2;background:var(--void);padding:6px 12px 6px 0;
+  display:flex;align-items:flex-start}
+.rowlab b{padding-top:14px}
+.rowlab b{font-family:var(--disp);font-variation-settings:"wdth" 96,"wght" 600;font-size:12.5px;
+  color:var(--ink-dim);line-height:1.25}
+.lane{position:relative;border-left:1px solid var(--line)}
+.lane .hour{position:absolute;top:0;bottom:0;border-right:1px solid #141419}
+.ev{position:absolute;border:1px solid var(--line);background:#101014;
+  cursor:pointer;text-align:left;padding:6px 9px;overflow:hidden;color:var(--ink-dim);
+  display:flex;flex-direction:column;justify-content:flex-start;gap:2px;
+  transition:background .15s,border-color .15s}
+.ev b{font-family:var(--disp);font-variation-settings:"wdth" 96,"wght" 600;font-size:12px;
+  color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:none}
+.ev i{font-family:var(--mono);font-style:normal;font-size:9px;letter-spacing:.1em;color:var(--ink-faint);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ev:hover{border-color:var(--city)}
+.ev.going{background:var(--city);border-color:var(--city)}
+.ev.going b,.ev.going i{color:#08080a}
+.ev.friends{border-color:var(--city);border-style:solid;background:#101014;
+  box-shadow:inset 3px 0 0 var(--city)}
+.ev.maybe{border-style:dashed;border-color:#3a3a48}
+
+#progPlan{border-top:1px solid var(--line);background:#0a0a0d;display:flex;flex-direction:column;
+  min-height:0;max-height:56vh}
+#progPlan.shut #planBody{display:none}
+#planToggle{flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  width:100%;background:none;border:0;cursor:pointer;color:var(--city-soft);
+  padding:15px 20px calc(15px + env(safe-area-inset-bottom));
+  font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+#progPlan:not(.shut) #planToggle{padding-bottom:13px;border-bottom:1px solid var(--line)}
+#planToggle .chev{transition:transform .2s;font-size:13px}
+#progPlan.shut #planToggle .chev{transform:rotate(180deg)}
+#planBody{overflow-y:auto;padding:4px 20px calc(18px + env(safe-area-inset-bottom))}
+.pk-day h4{margin:16px 0 8px;display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--mono);font-size:9px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ink-faint);font-weight:400}
+.pk-day h4 span{color:var(--city-soft)}
+.pk{display:flex;gap:14px;align-items:baseline;padding:7px 0;cursor:pointer;
+  border-radius:3px;transition:background .15s}
+.pk:hover{background:#121217}
+.pk:hover .pk-m::after{content:" ✕";color:var(--city)}
+.pk.friends,.pk.maybe{opacity:.55}
+.pk-t{flex:none;min-width:104px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;
+  color:var(--city-soft);font-variant-numeric:tabular-nums}
+.pk-b{flex:1}
+.pk-b b{display:block;font-family:var(--disp);font-variation-settings:"wdth" 100,"wght" 600;
+  font-size:13.5px;color:var(--ink)}
+.pk-b i{display:block;font-family:var(--mono);font-style:normal;font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-faint);margin-top:4px}
+.pk-m{flex:none;font-family:var(--mono);font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ink-faint)}
+.pk.going .pk-m{color:var(--city)}
+.pk-link{margin:1px 0 1px 118px;padding:4px 0 4px 14px;border-left:1px solid var(--line);
+  font-family:var(--read);font-size:12.5px;color:var(--ink-dim)}
+.pk-link.bad{border-left-color:var(--city);color:var(--city-soft)}
+.pk-total{margin:18px 0 4px;padding-top:12px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+@media (max-width:700px){ .pk-link{margin-left:0} .pk-t{min-width:88px} }
+.prog-empty{font-family:var(--read);font-size:14px;color:var(--ink-dim);margin:4px 0;max-width:56ch}
+#prog{--lab:132px}
+@media (max-width:700px){ #prog{--lab:96px} .pl-gap{margin-left:0} .pl-t{min-width:80px} }
+
+/* the city carries its festival while it is on */
+.lbl-city .fest{display:block;font-family:var(--disp);
+  font-variation-settings:"wdth" 118,"wght" 800;font-size:15px;letter-spacing:.16em;
+  color:var(--city-soft);margin-bottom:2px}
+
+:focus-visible{outline:2px solid var(--city);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}}
+</style>
+
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<div id="labels"></div>
+
+<header id="top">
+  <div id="brand">netherRealm &nbsp;<b id="brandCount">cities</b></div>
+  <div id="clock"><div class="t" id="clockT">—</div><div class="ph" id="clockP"></div></div>
+</header>
+
+<button id="back"><span class="ar"></span>All cities</button>
+
+<div id="legend">
+  <span>commercial</span>
+  <span class="ramp" id="ramp"></span>
+  <span>underground</span>
+</div>
+
+<div id="timebar">
+  <button id="tnow" type="button" aria-pressed="true">Now</button>
+  <span id="tdays"></span>
+  <label id="thourwrap"><input id="thour" type="range" min="0" max="23" step="1" value="22" aria-label="Hour"></label>
+  <span id="tread">now</span>
+</div>
+<div id="tools">
+  <span id="views" role="group" aria-label="View">
+    <button id="btnCluster" aria-pressed="true">Cluster</button>
+    <button id="btnMap" aria-pressed="false">Map</button>
+  </span>
+  <button id="btnOpen" aria-pressed="false"><span class="live"></span>Open now</button>
+  <button id="btnProg" hidden>Programme</button>
+  <button id="btnShare" class="admin">Share view</button>
+  <button id="btnAdd" class="admin">+ Venue</button>
+  <button id="btnExport" class="admin">Export JSON</button>
+</div>
+
+<div id="hint">Tap a city</div>
+<div id="toast"></div>
+
+<div id="prog" aria-hidden="true">
+  <header class="prog-top">
+    <div><h2 id="progTitle">ADE</h2><p id="progSub"></p><p id="progCount"></p></div>
+    <button id="progClose" aria-label="Close">✕</button>
+  </header>
+  <div id="progKinds">
+    <button type="button" data-kind="club" aria-pressed="true">Clubs</button>
+    <button type="button" data-kind="bar" aria-pressed="false">Bars &amp; terraces</button>
+  </div>
+  <nav id="progDays"></nav>
+  <div id="progBody"></div>
+  <aside id="progPlan" class="shut">
+    <button id="planToggle" type="button" aria-expanded="false">
+      <span id="planSum">tap to shortlist</span><span class="chev">⌃</span>
+    </button>
+    <div id="planBody"></div>
+  </aside>
+</div>
+
+<aside id="panel" aria-hidden="true">
+  <div class="grip"></div>
+  <button id="pclose" aria-label="Close">✕</button>
+  <div class="pscroll" id="pscroll"></div>
+</aside>
+
+<script>
+"use strict";
+const RAW = {"cities":{"london":{"name":"London","hue":356,"sat":82,"lightLo":66,"lightHi":20,"rim":false,"tz":"Europe/London","colourName":"red","blurb":"Scattered across zones 1–3. The night follows promoters, not buildings."},"paris":{"name":"Paris","hue":218,"sat":78,"lightLo":66,"lightHi":19,"rim":false,"tz":"Europe/Paris","colourName":"blue","blurb":"Small rooms, deep booths, a crowd that will stand still and listen."},"berlin":{"name":"Berlin","hue":220,"sat":10,"lightLo":48,"lightHi":6,"rim":true,"tz":"Europe/Berlin","colourName":"black","blurb":"No curfew. Nothing peaks before four. Sunday is a real night out."},"amsterdam":{"name":"Amsterdam","hue":47,"sat":94,"lightLo":68,"lightHi":24,"rim":false,"tz":"Europe/Amsterdam","colourName":"yellow","blurb":"The 24-hour licences moved everything out of the centre. Noord and West now."},"nantes":{"name":"Nantes","hue":145,"sat":58,"lightLo":62,"lightHi":18,"rim":false,"tz":"Europe/Paris","colourName":"green","blurb":"Almost all of it lands on one island. The Île de Nantes turned a shipyard into the whole scene."}},"venues":[{"id":"fabric","city":"london","name":"fabric","area":"Farringdon","intensity":4,"cap":1600,"hours":"Fri 23:00–06:00 · Sat 23:00–08:00","line":"Bass you feel through your feet before your ears.","note":"Three rooms that genuinely differ, which is the whole point — Room 1 is the heavy one and the floor physically vibrates, Room 2 is the warmer house room with the best booth, Room 3 is where the risks get taken. Sunday morning closes are the real fabric.","tags":["heavy","techno","bass","bigroom","institution","allnighter"],"rooms":[{"name":"Room 1","intensity":5,"note":"Bodysonic floor. Techno, DnB, jungle. Loud enough to be a physical event."},{"name":"Room 2","intensity":3,"note":"House, disco, garage. Warmer, more human, better for a set with dynamics."},{"name":"Room 3","intensity":3,"note":"Leftfield and newer bookings. Small, gets sweaty fast."}],"nights":["Friday — bass, jungle, DnB","Saturday — house & techno, closes 08:00"],"links":{"web":"https://www.fabriclondon.com","ra":"https://ra.co/search?q=fabric%20london","map":"https://www.google.com/maps/search/fabric+77a+Charterhouse+Street+London"},"status":"open","draft":true,"open":{"5":[1380,1800],"6":[1380,1920]},"lat":51.5195,"lon":-0.1025,"kind":"club"},{"id":"corsica","city":"london","name":"Corsica Studios","area":"Elephant & Castle","intensity":4,"cap":400,"hours":"Fri–Sat 22:00–06:00","line":"Two dark boxes under a railway arch, booked with taste.","note":"The room most London DJs name when asked where they'd rather play. Small, dark, no VIP nonsense, and the programming has been consistently ahead for fifteen years. If you only have one night, this is the safest bet for quality over spectacle.","tags":["heavy","techno","leftfield","intimate","institution"],"rooms":[{"name":"Room 1","intensity":4,"note":"The main box. Low ceiling, heavy low end."},{"name":"Room 2","intensity":4,"note":"Smaller, weirder, often the better room."}],"nights":["Programming is promoter-led — check listings rather than the day"],"links":{"web":"https://www.corsicastudios.com","ra":"https://ra.co/search?q=corsica%20studios","map":"https://www.google.com/maps/search/Corsica+Studios+London"},"status":"open","draft":true,"open":{"5":[1320,1800],"6":[1320,1800]},"lat":51.493,"lon":-0.0995,"kind":"club"},{"id":"fold","city":"london","name":"FOLD","area":"Canning Town","intensity":5,"cap":600,"hours":"24-hour licence — parties routinely run 20+ hours","line":"Industrial, relentless, no phones, no daylight.","note":"The closest London gets to a Berlin room. Strict no-photo policy that is actually enforced, which changes the floor completely. Come for the long haul or don't come — arriving at midnight and leaving at 3 misses the entire idea.","tags":["heavy","techno","allnighter","industrial","nophones"],"rooms":[{"name":"Room 1","intensity":5,"note":"The main industrial room. Hard, fast, dark."},{"name":"Room 2","intensity":4,"note":"Slightly more hypnotic and dubby."}],"nights":["Weekend-long events — Fri night through Sunday"],"links":{"ra":"https://ra.co/search?q=fold%20london","map":"https://www.google.com/maps/search/FOLD+Canning+Town+London"},"status":"open","draft":true,"lat":51.5175,"lon":0.008,"open":{"5":[1320,3240]},"kind":"club"},{"id":"phonox","city":"london","name":"Phonox","area":"Brixton","intensity":3,"cap":500,"hours":"Fri–Sat 21:00–04:00 (Sat later)","line":"One DJ, all night, every Saturday for months.","note":"Built around the residency model — a single artist takes every Saturday for a season, which means the room and the crowd actually develop a relationship. Best value night out in London if the resident suits you.","tags":["house","techno","warm","residency"],"rooms":[],"nights":["Saturday — season-long resident, all night","Friday — guest bookings"],"links":{"web":"https://phonox.co.uk","ra":"https://ra.co/search?q=phonox","map":"https://www.google.com/maps/search/Phonox+Brixton+London"},"status":"open","draft":true,"open":{"5":[1260,1680],"6":[1260,1680]},"lat":51.463,"lon":-0.1145,"kind":"club"},{"id":"xoyo","city":"london","name":"XOYO","area":"Shoreditch","intensity":3,"cap":800,"hours":"Fri–Sat 21:00–04:00","line":"Big names on a 13-week residency, central and easy.","note":"The residency programme is the draw — you get a headliner curating three months rather than a one-off. Central enough that it's an easy add-on, commercial enough that the crowd varies a lot by night.","tags":["house","techno","bigroom","residency","central"],"rooms":[{"name":"Basement","intensity":4,"note":"The proper room."},{"name":"Upstairs","intensity":2,"note":"Bar-ier, lighter, second stage."}],"nights":["13-week residencies — check who is holding the season"],"links":{"web":"https://xoyo.co.uk","ra":"https://ra.co/search?q=xoyo","map":"https://www.google.com/maps/search/XOYO+Shoreditch+London"},"status":"open","draft":true,"open":{"5":[1260,1680],"6":[1260,1680]},"lat":51.5255,"lon":-0.0855,"kind":"club"},{"id":"villageunderground","city":"london","name":"Village Underground","area":"Shoreditch","intensity":3,"cap":700,"hours":"Fri–Sat 22:00–04:00","line":"Victorian warehouse, high ceilings, tube carriages on the roof.","note":"A big single room with real architecture — brick arches and proper height, which makes it feel like an event rather than a basement. Doubles as a live venue, so the booking swings between gigs and club nights.","tags":["house","techno","bigroom","warm"],"rooms":[],"nights":["Promoter-led — mix of live shows and club nights"],"links":{"web":"https://villageunderground.co.uk","ra":"https://ra.co/search?q=village%20underground","map":"https://www.google.com/maps/search/Village+Underground+Shoreditch+London"},"status":"open","draft":true,"open":{"5":[1320,1680],"6":[1320,1680]},"lat":51.5245,"lon":-0.08,"kind":"club"},{"id":"drumsheds","city":"london","name":"Drumsheds","area":"Tottenham","intensity":4,"cap":15000,"hours":"Event-dependent, usually 14:00–23:00 or late","line":"A decommissioned IKEA the size of an airfield.","note":"Four enormous halls in an ex-IKEA. It is a festival site with a roof, so expect festival trade-offs — long queues, big crowds, a long trip north. Worth it for the lineups you can't see anywhere else in the city.","tags":["heavy","techno","bigroom","festival"],"rooms":[{"name":"Halls x4","intensity":4,"note":"Each hall is programmed separately — check which one your artist is in before committing to a walk."}],"nights":["Large one-off events, often daytime into night"],"links":{"ra":"https://ra.co/search?q=drumsheds","map":"https://www.google.com/maps/search/Drumsheds+Meridian+Water+London"},"status":"open","draft":true,"lat":51.612,"lon":-0.057,"kind":"club"},{"id":"venuemot","city":"london","name":"Venue MOT Unit 18","area":"South Bermondsey","intensity":4,"cap":250,"hours":"Fri–Sat, late","line":"A shed by the railway with better sound than most clubs.","note":"Raw in the way that matters. No decor budget, all of it spent on the rig and the bookings. The most exciting room in London for anything leftfield, dub-adjacent or genuinely underground.","tags":["heavy","leftfield","diy","intimate","bass"],"rooms":[],"nights":["Promoter-led, weekends"],"links":{"ra":"https://ra.co/search?q=venue%20mot","map":"https://www.google.com/maps/search/Venue+MOT+Unit+18+Bermondsey+London"},"status":"open","draft":true,"lat":51.488,"lon":-0.064,"open":{"5":[1380,1800],"6":[1380,1800]},"kind":"club"},{"id":"colourfactory","city":"london","name":"Colour Factory","area":"Hackney Wick","intensity":3,"cap":500,"hours":"Fri–Sat 22:00–04:00, some daytime events","line":"Hackney Wick warehouse, canal outside, sound-first.","note":"One of the better-sounding mid-size rooms in the east. Canalside, so summer daytime events spill outside. Programming leans house, breaks and UK bass.","tags":["house","bass","warm","outdoor"],"rooms":[],"nights":["Weekend club nights, occasional day parties"],"links":{"ra":"https://ra.co/search?q=colour%20factory","map":"https://www.google.com/maps/search/Colour+Factory+Hackney+Wick+London"},"status":"open","draft":true,"open":{"5":[1320,1680],"6":[1320,1680]},"lat":51.5385,"lon":-0.0225,"kind":"club"},{"id":"e1","city":"london","name":"E1","area":"Wapping","intensity":4,"cap":1000,"hours":"Fri–Sat 23:00–06:00","line":"Long warehouse, hard programming, east London late.","note":"A proper warehouse shape — long and narrow, which makes the room feel packed even when it isn't. Leans harder and faster than most of the city. Adjoining outdoor space in summer.","tags":["heavy","techno","bigroom","allnighter"],"rooms":[{"name":"Main","intensity":4,"note":"Long warehouse room."},{"name":"Terrace","intensity":2,"note":"Outdoor, lighter, summer only."}],"nights":["Weekend club nights, promoter-led"],"links":{"ra":"https://ra.co/search?q=e1%20london","map":"https://www.google.com/maps/search/E1+Wapping+London"},"status":"open","draft":true,"open":{"5":[1380,1800],"6":[1380,1800]},"lat":51.5075,"lon":-0.062,"kind":"club"},{"id":"brilliantcorners","city":"london","name":"Brilliant Corners","area":"Dalston","intensity":1,"cap":100,"hours":"Evenings, closes around 01:00","line":"Records played properly, at conversation volume, with food.","note":"Not a club and doesn't pretend to be. Japanese-style listening bar with a hi-fi worth travelling for — vinyl, no mixing, no dancing. The right place for the night before or the night after, and a genuinely good ear-reset.","tags":["listening","warm","intimate","hifi"],"rooms":[],"nights":["Nightly selectors, sit-down"],"links":{"web":"https://www.brilliantcornerslondon.co.uk","ra":"https://ra.co/search?q=brilliant%20corners%20london","map":"https://www.google.com/maps/search/Brilliant+Corners+Dalston+London"},"status":"open","draft":true,"open":{"0":[1080,1500],"2":[1080,1500],"3":[1080,1500],"4":[1080,1500],"5":[1080,1500],"6":[1080,1500]},"lat":51.545,"lon":-0.076,"kind":"club"},{"id":"ormside","city":"london","name":"Ormside Projects","area":"Bermondsey","intensity":4,"cap":300,"hours":"Fri–Sat, late","line":"Small railway-arch warehouse, hard and unfussy.","note":"In the same South Bermondsey cluster as Venue MOT — you can do both in a night. Dark, low, no frills, and a crowd that came for the music.","tags":["heavy","techno","diy","intimate"],"rooms":[],"nights":["Promoter-led weekends"],"links":{"ra":"https://ra.co/search?q=ormside%20projects","map":"https://www.google.com/maps/search/Ormside+Projects+London"},"status":"open","draft":true,"lat":51.483,"lon":-0.059,"open":{"5":[1380,1800],"6":[1380,1800]},"kind":"club"},{"id":"printworks","city":"london","name":"Printworks","area":"Canada Water","intensity":4,"cap":6000,"hours":"Historically daytime — 14:00 to 22:00-ish","line":"A newspaper printing hall, 100m long, lit like a film.","note":"The Press Halls were the most photographed room in British clubbing — a 100-metre corridor with the printing gantries still overhead. Closed in 2023 for the Canada Water redevelopment with a return announced under Broadwick. VERIFY current status before planning anything around it.","tags":["heavy","techno","bigroom","daytime","spectacle"],"rooms":[],"nights":["Historically Saturday daytime events"],"links":{"ra":"https://ra.co/search?q=printworks%20london","map":"https://www.google.com/maps/search/Printworks+London+Surrey+Quays+Road"},"status":"unsure","draft":true,"lat":51.493,"lon":-0.049,"kind":"club"},{"id":"berghain","city":"berlin","name":"Berghain / Panorama Bar","area":"Friedrichshain","intensity":5,"cap":1500,"hours":"Saturday midnight through Monday morning. Klubnacht is the main event.","line":"Three rooms, three completely different nights, one building.","note":"The door is a real filter and there is no formula — dress dark, come in twos, be sober enough to answer a question, don't queue on your phone. Inside: no photos, ever, and the sense of time genuinely disappears. Sunday afternoon in Panorama Bar with the shutters open is the single best hour in European clubbing.","tags":["heavy","techno","queer","allnighter","institution","nophones","24h"],"rooms":[{"name":"Berghain","intensity":5,"note":"The main hall. Steel, concrete, 18m ceiling, unrelenting techno."},{"name":"Panorama Bar","intensity":3,"note":"Upstairs. House, disco, garage. Shutters open Sunday morning and the light comes in."},{"name":"Säule","intensity":4,"note":"Downstairs. Experimental, ambient, drone, leftfield. Where the risks live."}],"nights":["Klubnacht — Saturday midnight to Monday","Occasional Friday events and concerts"],"links":{"web":"https://www.berghain.berlin","ra":"https://ra.co/search?q=berghain","map":"https://www.google.com/maps/search/Berghain+Am+Wriezener+Bahnhof+Berlin"},"status":"open","draft":true,"open":{"6":[1439,3479]},"lat":52.511,"lon":13.443,"kind":"club"},{"id":"tresor","city":"berlin","name":"Tresor","area":"Mitte — Kraftwerk","intensity":5,"cap":1000,"hours":"Wed, Fri, Sat — late into the next day","line":"A strobe-lit tunnel in a decommissioned power station.","note":"The birthplace of the Berlin–Detroit axis and still the hardest room in the city. The downstairs vault is a long corridor of steel bars and strobes with almost no light — you can't see the DJ, which is the point. Globus upstairs is the warm relief.","tags":["heavy","techno","industrial","institution","allnighter"],"rooms":[{"name":"Tresor (vault)","intensity":5,"note":"The tunnel. Strobes, steel, no visibility. Detroit and Berlin techno."},{"name":"Globus","intensity":3,"note":"Upstairs. House, disco, warmer, better air."},{"name":"Kraftwerk","intensity":4,"note":"The vast turbine hall. Used for concerts, Atonal, large events."}],"nights":["Wed, Fri, Sat"],"links":{"web":"https://tresorberlin.com","ra":"https://ra.co/search?q=tresor%20berlin","map":"https://www.google.com/maps/search/Tresor+K%C3%B6penicker+Stra%C3%9Fe+Berlin"},"status":"open","draft":true,"open":{"3":[1380,1920],"5":[1380,1920],"6":[1380,1920]},"lat":52.509,"lon":13.42,"kind":"club"},{"id":"aboutblank","city":"berlin","name":"://about blank","area":"Friedrichshain","intensity":4,"cap":800,"hours":"Fri and Sat into Monday. Garden opens in daylight.","line":"Two floors and a garden you can still be in on Monday.","note":"Collectively run, explicitly political, and one of the few big rooms where the politics are on the wall rather than in the marketing. The garden is the reason to stay — trees, sculptures, daylight, and people who arrived on Friday. Zug um Zug and the long-running parties here are institutions.","tags":["heavy","techno","queer","outdoor","allnighter","24h"],"rooms":[{"name":"Main floor","intensity":4,"note":"Techno. Dark, no-nonsense."},{"name":"Second floor","intensity":3,"note":"House, disco, breaks."},{"name":"Garden","intensity":2,"note":"Outdoors, daylight, trees. The recovery zone."}],"nights":["Fri and Sat, running into Monday"],"links":{"ra":"https://ra.co/search?q=about%20blank%20berlin","map":"https://www.google.com/maps/search/about+blank+Markgrafendamm+Berlin"},"status":"open","draft":true,"open":{"5":[1380,3180],"6":[1380,3180]},"lat":52.503,"lon":13.468,"kind":"club"},{"id":"sisyphos","city":"berlin","name":"Sisyphos","area":"Lichtenberg","intensity":3,"cap":3000,"hours":"Friday night to Monday, continuously","line":"A former dog-biscuit factory that became a permanent festival.","note":"Multiple outdoor stages, a lake, a beach, a boat, sculptures, and a party that genuinely does not stop from Friday to Monday. Less about the bookings and more about the site — go in summer, go in daylight, don't plan an exit time.","tags":["outdoor","daytime","allnighter","house","techno","24h"],"rooms":[{"name":"Hammahalle","intensity":4,"note":"The main indoor hall. Harder."},{"name":"Wintergarten / outdoor","intensity":2,"note":"Daylight stages, beach, lake."}],"nights":["Friday night through Monday morning, every weekend"],"links":{"web":"https://sisyphos-berlin.net","ra":"https://ra.co/search?q=sisyphos","map":"https://www.google.com/maps/search/Sisyphos+Hauptstra%C3%9Fe+Berlin+Rummelsburg"},"status":"open","draft":true,"open":{"5":[1380,5040]},"lat":52.498,"lon":13.489,"kind":"club"},{"id":"rso","city":"berlin","name":"RSO","area":"Schöneweide / Rummelsburg","intensity":5,"cap":2000,"hours":"Fri–Sat, long","line":"Industrial hall, fast techno, outdoor area, very loud.","note":"One of the newer big rooms and one of the hardest. Raw industrial space with a large outdoor section, programmed for the faster end of contemporary techno. If Berghain's door defeats you, this is a real alternative rather than a consolation.","tags":["heavy","techno","industrial","bigroom","outdoor","allnighter"],"rooms":[{"name":"Main hall","intensity":5,"note":"Industrial, fast, loud."},{"name":"Outdoor","intensity":3,"note":"Open-air section, lighter."}],"nights":["Fri–Sat, large techno events"],"links":{"ra":"https://ra.co/search?q=rso%20berlin","map":"https://www.google.com/maps/search/RSO+Berlin+Sch%C3%B6neweide"},"status":"open","draft":true,"lat":52.462,"lon":13.509,"open":{"5":[1380,2040],"6":[1380,2040]},"kind":"club"},{"id":"kitkat","city":"berlin","name":"KitKatClub","area":"Mitte — Köpenicker Straße","intensity":3,"cap":800,"hours":"Fri and Sat, long","line":"Sex-positive, dress-coded, and the music is genuinely good.","note":"The dress code is enforced and it is not a costume party — fetish, latex, or very little. Inside it's relaxed, respectful and much less intimidating than the reputation suggests. Shares a building with Sage; the pool room is real.","tags":["sexpositive","techno","queer","allnighter","dresscode"],"rooms":[],"nights":["Fri and Sat, themed nights"],"links":{"web":"https://kitkatclub.org","ra":"https://ra.co/search?q=kitkatclub","map":"https://www.google.com/maps/search/KitKatClub+K%C3%B6penicker+Stra%C3%9Fe+Berlin"},"status":"open","draft":true,"lat":52.5085,"lon":13.4215,"open":{"5":[1380,2040],"6":[1380,2040]},"kind":"club"},{"id":"cdv","city":"berlin","name":"Club der Visionäre / Hoppetosse","area":"Treptow — Flutgraben canal","intensity":2,"cap":300,"hours":"CDV from afternoon; Hoppetosse late and long","line":"A wooden shack on a canal, a willow tree, and minimal house until sunrise.","note":"The best afternoon in Berlin. A tiny wooden platform on the water where people have been dancing since the afternoon, and a moored boat next door for when it gets late. Minimal, dub-house, deep. Summer only for the outdoor part.","tags":["outdoor","daytime","warm","house","intimate","allnighter"],"rooms":[{"name":"Club der Visionäre","intensity":2,"note":"Outdoor, canal-side, from the afternoon. Summer."},{"name":"Hoppetosse","intensity":3,"note":"The boat. Downstairs hull room runs late and long."}],"nights":["CDV daily in summer from afternoon; Hoppetosse weekends late"],"links":{"ra":"https://ra.co/search?q=club%20der%20vision%C3%A4re","map":"https://www.google.com/maps/search/Club+der+Vision%C3%A4re+Am+Flutgraben+Berlin"},"status":"open","draft":true,"open":{"0":[840,1680],"1":[840,1680],"2":[840,1680],"3":[840,1680],"4":[840,1680],"5":[840,1680],"6":[840,1680]},"lat":52.497,"lon":13.449,"kind":"club"},{"id":"renate","city":"berlin","name":"Salon zur Wilden Renate","area":"Friedrichshain","intensity":3,"cap":600,"hours":"Fri–Sat into Monday, garden in summer","line":"A wrecked apartment building you get lost inside.","note":"Three floors of an old apartment block, each room furnished like somebody's flat, plus a garden and a labyrinth. Getting lost is the intended experience. Under long-standing threat from the A100 motorway extension — VERIFY it's still open.","tags":["house","techno","outdoor","intimate","allnighter"],"rooms":[{"name":"Floor 1","intensity":3,"note":"House and disco."},{"name":"Floor 2","intensity":4,"note":"Harder, darker."},{"name":"Garden","intensity":2,"note":"Summer, daylight."}],"nights":["Fri–Sat, running into Monday"],"links":{"web":"https://renate.cc","ra":"https://ra.co/search?q=wilde%20renate","map":"https://www.google.com/maps/search/Salon+zur+Wilden+Renate+Alt-Stralau+Berlin"},"status":"unsure","draft":true,"open":{"5":[1380,3180],"6":[1380,3180]},"lat":52.502,"lon":13.468,"kind":"club"},{"id":"ohm","city":"berlin","name":"OHM","area":"Mitte — Kraftwerk","intensity":4,"cap":200,"hours":"Fri–Sat, late","line":"The power station's battery room, now the city's best small room.","note":"In the old battery room of the Kraftwerk complex, next to Tresor. Tiled, small, and programmed for electro, experimental and the more cerebral end of club music. Where you go when the main room is too obvious.","tags":["leftfield","techno","electro","intimate","adventurous"],"rooms":[],"nights":["Fri–Sat, experimental and electro programming"],"links":{"ra":"https://ra.co/search?q=ohm%20berlin","map":"https://www.google.com/maps/search/OHM+Berlin+K%C3%B6penicker+Stra%C3%9Fe"},"status":"open","draft":true,"lat":52.5092,"lon":13.4205,"open":{"5":[1380,1920],"6":[1380,1920]},"kind":"club"},{"id":"traumabar","city":"berlin","name":"Trauma Bar und Kino","area":"Moabit","intensity":4,"cap":500,"hours":"Fri–Sat, late","line":"Art performance and hard club music in the same night.","note":"Where the club and the art world actually overlap — performance, fashion, deconstructed club, and lineups that don't look like anyone else's. Visually the most ambitious room in the city. Not a place to go on autopilot.","tags":["leftfield","queer","adventurous","heavy","artschool"],"rooms":[],"nights":["Fri–Sat, art and club crossover programming"],"links":{"ra":"https://ra.co/search?q=trauma%20bar%20und%20kino","map":"https://www.google.com/maps/search/Trauma+Bar+und+Kino+Berlin"},"status":"open","draft":true,"lat":52.532,"lon":13.369,"open":{"5":[1380,1920],"6":[1380,1920]},"kind":"club"},{"id":"else","city":"berlin","name":"Else","area":"Treptow","intensity":3,"cap":800,"hours":"Summer season, afternoon into the night","line":"Riverside sand, a dome, and a long summer afternoon.","note":"Open-air on the Spree next to the old Eisfabrik site, with a geodesic dome and sand underfoot. Summer season only. The daytime-into-night arc here is one of the best in Berlin.","tags":["outdoor","daytime","house","warm"],"rooms":[],"nights":["Summer season, weekends from afternoon"],"links":{"ra":"https://ra.co/search?q=else%20berlin","map":"https://www.google.com/maps/search/Else+Berlin+Treptow"},"status":"open","draft":true,"lat":52.496,"lon":13.452,"kind":"club"},{"id":"panke","city":"berlin","name":"Panke","area":"Wedding","intensity":2,"cap":200,"hours":"Evenings, weekends late","line":"Broken beat, jazz, hip-hop — the non-techno Berlin.","note":"A courtyard space in Wedding programming the parts of Black music culture that Berlin's techno monoculture ignores — broken beat, jazz, soul, hip-hop, live bands. Cheap, friendly, and a genuine relief.","tags":["warm","leftfield","cheap","intimate","listening"],"rooms":[],"nights":["Live and DJ programming, most weekends"],"links":{"web":"https://www.pankeculture.com","ra":"https://ra.co/search?q=panke%20berlin","map":"https://www.google.com/maps/search/Panke+Gerichtstra%C3%9Fe+Berlin+Wedding"},"status":"open","draft":true,"open":{"4":[1140,1620],"5":[1140,1620],"6":[1140,1620]},"lat":52.545,"lon":13.372,"kind":"club"},{"id":"watergate","city":"berlin","name":"Watergate","area":"Kreuzberg — Oberbaumbrücke","intensity":3,"cap":700,"hours":"Was Fri–Sat into Sunday","line":"Floor-to-ceiling windows over the Spree at sunrise.","note":"Closed at the end of 2024 after 22 years. The Water Floor's glass wall onto the river, with the sun coming up behind the Oberbaumbrücke, was one of the defining images of Berlin clubbing. RIP.","tags":["house","techno","allnighter","historic"],"rooms":[],"nights":["—"],"links":{"ra":"https://ra.co/search?q=watergate%20berlin","map":"https://www.google.com/maps/search/Watergate+Falckensteinstra%C3%9Fe+Berlin"},"status":"closed","draft":true,"lat":52.501,"lon":13.445,"kind":"club"},{"id":"deschool","city":"amsterdam","name":"De School","area":"Nomadic — pop-ups & takeovers","intensity":5,"cap":600,"hours":"","line":"The building went. The crew, the ethos and the standard did not.","note":"The physical school closed, but the collective and its programming continue through pop-ups and curated takeovers across the city. This is the crew that set the Amsterdam standard — zero phones, pure music, dark room — and that prioritised local resident selectors over guest-name booking. Uncompromising techno and house.","tags":["nophones","techno","house","residents","pop-ups","uncompromising"],"rooms":[],"nights":["Pop-ups and takeovers — follow the crew, not an address"],"links":{"ra":"https://ra.co/search?q=de%20school%20amsterdam","map":"https://www.google.com/maps/search/Amsterdam"},"status":"open","draft":false,"equiv":"carbone","kind":"club"},{"id":"garagenoord","city":"amsterdam","name":"Garage Noord","area":"Noord","intensity":5,"cap":400,"hours":"","line":"Land a gig here and you have the stamp of cool.","note":"An old car repair shop in Amsterdam-Noord, and the absolute hotbed for leftfield and experimental club music, industrial rhythms and fast-tempo sounds. If you are an underground artist and you land a gig here, you have officially earned the ultimate stamp of cool among music lovers.","tags":["leftfield","experimental","industrial","fast","tastemaker"],"rooms":[],"nights":[],"links":{"web":"https://garagenoord.com","ra":"https://ra.co/search?q=garage%20noord","map":"https://www.google.com/maps/search/Garage+Noord+Amsterdam"},"status":"open","draft":false,"equiv":"lastation","lat":52.39,"lon":4.927,"open":{"5":[1380,1740],"6":[1380,1740]},"kind":"club"},{"id":"parallel","city":"amsterdam","name":"Parallel","area":"Noord — Tolhuistuin","intensity":3,"cap":750,"hours":"","line":"Paradiso's incubator in the North. Where underground crosses over.","note":"Paradiso's sister venue in the North, acting as a dedicated incubator that bridges raw underground talent and mid-sized club spaces. Leans hard into forward-thinking club sounds and global electronic mutations — electronic Amapiano, high-tempo edits, hybrid bass — and serves as the launchpad for acts moving into the mainstream.","tags":["incubator","bass","global","forward","crossover"],"rooms":[],"nights":[],"links":{"web":"https://parallel.am","ra":"https://ra.co/search?q=parallel%20amsterdam","map":"https://www.google.com/maps/search/Parallel+Tolhuistuin+Amsterdam+Noord"},"status":"open","draft":false,"equiv":"lamachine","lat":52.3845,"lon":4.9,"open":{"5":[1380,1740],"6":[1380,1740]},"kind":"club"},{"id":"radion","city":"amsterdam","name":"Radion","area":"Nieuw-West — Louwesweg","intensity":5,"cap":1500,"hours":"24-hour permit","line":"A former dental clinic running 24 hours on raw concrete.","note":"A former dental clinic turned 24-hour cultural sanctuary, highly respected for its raw industrial concrete aesthetic and deep, hypnotic techno bookings. They don't chase radio hits — they book artists who master the art of the extended storytelling set.","tags":["industrial","techno","hypnotic","24h","longsets"],"rooms":[],"nights":[],"links":{"web":"https://radion.amsterdam","ra":"https://ra.co/search?q=radion%20amsterdam","map":"https://www.google.com/maps/search/Radion+Louwesweg+Amsterdam"},"status":"open","draft":false,"equiv":"glazart","open":{"5":[1380,3540]},"lat":52.348,"lon":4.809,"kind":"club"},{"id":"paradiso","city":"amsterdam","name":"Paradiso","area":"Centrum — Weteringschans","intensity":2,"cap":1500,"hours":"","line":"A 19th-century church that is still a rite of passage.","note":"A converted 19th-century church that remains a sacred rite of passage. For electronic music lovers its late-night transformations and specialised ADE curations — the STOOR live hardware jams among them — prove it still holds immense cultural capital and respect.","tags":["institution","church","ade","livehardware","prestige"],"rooms":[{"name":"Grote Zaal","intensity":2,"note":"The main church hall — balconies, stained glass, the room everyone means."},{"name":"Kleine Zaal","intensity":3,"note":"Upstairs. Smaller and more club-shaped."}],"nights":[],"links":{"web":"https://www.paradiso.nl","ra":"https://ra.co/search?q=paradiso%20amsterdam","map":"https://www.google.com/maps/search/Paradiso+Weteringschans+Amsterdam"},"status":"open","draft":false,"equiv":"olympia","lat":52.3625,"lon":4.8835,"open":{"4":[1140,1620],"5":[1140,1620],"6":[1140,1620]},"kind":"club"},{"id":"melkweg","city":"amsterdam","name":"Melkweg","area":"Centrum — Lijnbaansgracht","intensity":2,"cap":1400,"hours":"","line":"A dairy factory big enough to host the niche room and the huge one at once.","note":"A historic former dairy factory that has championed electronic music since the dawn of the Dutch rave scene. It hosts massive names, but the multi-room layout lets it run niche, cutting-edge underground nights — drum & bass, specialised techno, UK garage — on the same weekend.","tags":["institution","multiroom","dnb","garage","prestige"],"rooms":[{"name":"Max","intensity":2,"note":"The big hall. Where the massive names land."},{"name":"Oude Zaal / Rabozaal","intensity":3,"note":"The smaller rooms, where the cutting-edge nights run."}],"nights":[],"links":{"web":"https://www.melkweg.nl","ra":"https://ra.co/search?q=melkweg","map":"https://www.google.com/maps/search/Melkweg+Amsterdam"},"status":"open","draft":false,"equiv":"elysee","lat":52.3645,"lon":4.8815,"open":{"3":[1140,1620],"4":[1140,1620],"5":[1140,1620],"6":[1140,1620]},"kind":"club"},{"id":"lofi","city":"amsterdam","name":"Lofi","area":"West — Sloterdijk","intensity":4,"cap":1500,"hours":"","line":"A bus garage rebuilt for house and techno purists.","note":"A relatively young but massively influential industrial warehouse space in the West, in a repurposed GVB bus garage. It has quickly become a premier destination for house and techno purists — exceptional sound design, extended daytime raves, and community-driven lineups.","tags":["industrial","house","techno","soundsystem","daytime","purist"],"rooms":[],"nights":[],"links":{"web":"https://lofi.amsterdam","ra":"https://ra.co/search?q=lofi%20amsterdam","map":"https://www.google.com/maps/search/Lofi+Amsterdam+Sloterdijk"},"status":"open","draft":false,"equiv":"virage","lat":52.396,"lon":4.833,"open":{"5":[1380,1800],"6":[1380,1800]},"kind":"club"},{"id":"shelter","city":"amsterdam","name":"Shelter","area":"Noord — under A'DAM Toren","intensity":4,"cap":1100,"hours":"","line":"Down a hatch into a pitch-black basement. Nothing to look at, by design.","note":"Directly underneath the A'DAM Tower, you descend a hatch into a pitch-black concrete basement. World-class Funktion-One, zero visual distractions, no phones. Entirely dedicated to the depths of house and techno, and built specifically for the dancers.","tags":["nophones","house","techno","soundsystem","basement","dancers"],"rooms":[],"nights":[],"links":{"web":"https://www.shelteramsterdam.nl","ra":"https://ra.co/search?q=shelter%20amsterdam","map":"https://www.google.com/maps/search/Shelter+A%27DAM+Toren+Amsterdam"},"status":"open","draft":false,"equiv":"fvtvr","lat":52.3845,"lon":4.901,"open":{"5":[1380,2100],"6":[1380,2100]},"kind":"club"},{"id":"ndsm","city":"amsterdam","name":"NDSM Warehouse","area":"Noord — NDSM Docklands","intensity":3,"cap":10000,"hours":"","line":"A shipbuilding hangar the size of a district. Scale without the sellout.","note":"The sprawling industrial docklands venue that hosts festivals like DGTL. Despite the scale it keeps real prestige, because the programming stays fiercely focused on high-concept melodic techno, raw industrial beats and underground legends rather than commercial EDM.","tags":["industrial","festival","docklands","techno","scale"],"rooms":[],"nights":["Event-only — DGTL and large one-offs"],"links":{"ra":"https://ra.co/search?q=ndsm%20amsterdam","map":"https://www.google.com/maps/search/NDSM+Loods+Amsterdam"},"status":"open","draft":false,"equiv":"kilowatt","lat":52.401,"lon":4.893,"kind":"club"},{"id":"amaze","city":"amsterdam","name":"AMAZE","area":"Noord — Papaverweg","intensity":1,"cap":1500,"hours":"","line":"Eight stages of ID&T spectacle, built for total sensory immersion.","note":"A high-tech multi-room audiovisual labyrinth created by ID&T. Futuristic and premium, but it bypasses cheap club tropes by focusing on complete sensory immersion, spatial 11D sound, and booking refined, deep electronic selectors who use the technology to tell a complex sonic story.","tags":["immersive","audiovisual","premium","spatial","multiroom"],"rooms":[],"nights":[],"links":{"web":"https://www.amaze-amsterdam.com","ra":"https://ra.co/search?q=amaze%20amsterdam","map":"https://www.google.com/maps/search/AMAZE+Amsterdam"},"status":"open","draft":false,"equiv":"atelier","lat":52.4,"lon":4.896,"kind":"club"},{"id":"carbone","city":"paris","name":"Carbone","area":"10e — sous La Caserne","intensity":5,"cap":500,"hours":"","equiv":"deschool","line":"Ring a phone number to find out who is playing. No presale, no cameras.","note":"An enclave run by underground promoters in the basement of La Caserne, between Gare du Nord and Gare de l'Est. Photos are banned, there is no presale, and you call a phone number to learn the lineup. Prioritises dancefloor intimacy and local electronic talent over commercial hype — the Paris answer to the no-camera, dark-room, raw-community ethos.","tags":["nophones","techno","intimate","anti-mainstream","promoter-run"],"rooms":[],"nights":["No presale — the lineup is a phone call"],"links":{"ra":"https://ra.co/search?q=carbone%20paris","map":"https://www.google.com/maps/search/La+Caserne+Paris+10e"},"status":"open","draft":false,"lat":48.8788,"lon":2.3592,"open":{"5":[1439,1859],"6":[1439,1859]},"kind":"club"},{"id":"lastation","city":"paris","name":"La Station — Gare des Mines","area":"18e — Porte d'Aubervilliers","intensity":5,"cap":800,"hours":"","equiv":"garagenoord","line":"A converted freight station for everything the mainstream will not touch.","note":"The exact spatial and musical mirror of a rugged, gritty hotbed — a converted suburban railway station dedicated to raw experimental electronic genres, leftfield mutations, industrial noise and rapid tempos, with an uncompromisingly anti-mainstream crowd. Outdoor yard runs in summer.","tags":["leftfield","experimental","industrial","fast","diy","anti-mainstream"],"rooms":[{"name":"Indoor","intensity":5,"note":"The warehouse room."},{"name":"La Cour","intensity":3,"note":"Outdoor yard, daytime, lighter."}],"nights":[],"links":{"ra":"https://ra.co/search?q=la%20station%20gare%20des%20mines","map":"https://www.google.com/maps/search/La+Station+Gare+des+Mines+Paris"},"status":"open","draft":false,"lat":48.899,"lon":2.3706,"open":{"5":[1380,1800],"6":[1380,1800]},"kind":"club"},{"id":"lamachine","city":"paris","name":"La Machine du Moulin Rouge","area":"18e — Pigalle","intensity":3,"cap":1000,"hours":"","equiv":"parallel","line":"The dual-room launching pad for whatever breaks next.","note":"Shares the multi-genre incubator role exactly — the essential launching pad for emerging global electronic trends. High-tempo edits, hybrid bass and forward-thinking club sounds across four levels attached to the Moulin Rouge.","tags":["incubator","bass","global","forward","crossover","multiroom"],"rooms":[{"name":"Le Central","intensity":3,"note":"The vast main room. Where the bigger bookings land."},{"name":"La Chaufferie","intensity":4,"note":"Basement level. The dark one."},{"name":"Le Bar à Bulles","intensity":1,"note":"Terrace bar. Air and a cigarette."}],"nights":[],"links":{"web":"https://www.lamachinedumoulinrouge.com","ra":"https://ra.co/search?q=la%20machine%20du%20moulin%20rouge","map":"https://www.google.com/maps/search/La+Machine+du+Moulin+Rouge+Paris"},"status":"open","draft":false,"lat":48.8841,"lon":2.3324,"open":{"5":[1410,1800],"6":[1410,1800]},"kind":"club"},{"id":"glazart","city":"paris","name":"Glazart","area":"19e — Porte de la Villette","intensity":5,"cap":1500,"hours":"Extended club hours","equiv":"radion","line":"Raw concrete on the ring road, plus a beach they trucked the sand in for.","note":"A gritty industrial staple that captures the same energy — raw concrete feel, a dedication to intense hypnotic techno, and extended club hours. In summer the car park becomes La Plage, an actual sand beach on the edge of the périphérique.","tags":["industrial","techno","hypnotic","outdoor","longhours","cheap"],"rooms":[{"name":"Indoor","intensity":5,"note":"570 capacity. Darker, harder, year-round."},{"name":"La Plage","intensity":3,"note":"1500 outdoors. Sand, summer daytime, often free."}],"nights":[],"links":{"web":"https://www.glazart.com","ra":"https://ra.co/search?q=glazart","map":"https://www.google.com/maps/search/Glazart+Paris"},"status":"open","draft":false,"lat":48.8977,"lon":2.3872,"open":{"5":[1380,1800],"6":[1380,1800]},"kind":"club"},{"id":"olympia","city":"paris","name":"L'Olympia","area":"9e — Boulevard des Capucines","intensity":2,"cap":2000,"hours":"","equiv":"paradiso","line":"The legendary music hall. A rite of passage on the way to headlining.","note":"A converted historic institution and the ultimate prestigious mid-sized rite of passage for global acts transitioning into headliners. Same cultural function as a converted church — the room confers status.","tags":["institution","prestige","musichall","rite-of-passage"],"rooms":[],"nights":[],"links":{"web":"https://www.olympiahall.com","ra":"https://ra.co/search?q=olympia%20paris","map":"https://www.google.com/maps/search/L%27Olympia+Boulevard+des+Capucines+Paris"},"status":"open","draft":false,"lat":48.8703,"lon":2.3283,"open":{"2":[1170,1410],"3":[1170,1410],"4":[1170,1410],"5":[1170,1410],"6":[1170,1410]},"kind":"club"},{"id":"elysee","city":"paris","name":"Élysée Montmartre / Le Trianon","area":"18e — Bd de Rochechouart","intensity":2,"cap":1380,"hours":"","equiv":"melkweg","line":"Two historic halls on one boulevard, balconies intact.","note":"The connected complex matches it perfectly — historic architectural prestige and structural balconies, balancing live touring bands with diverse electronic club bills. The Trianon was built in 1894 in the garden of the Élysée Montmartre, and the two still run together for larger events.","tags":["institution","multiroom","prestige","balconies","historic"],"rooms":[{"name":"Élysée Montmartre","intensity":2,"note":"1380 capacity. Opened 1807, burned down 2011, reopened 2016."},{"name":"Le Trianon","intensity":2,"note":"1091 capacity. The 1894 café-concert next door."}],"nights":[],"links":{"ra":"https://ra.co/search?q=elysee%20montmartre","map":"https://www.google.com/maps/search/Elys%C3%A9e+Montmartre+Boulevard+de+Rochechouart+Paris"},"status":"open","draft":false,"lat":48.8825,"lon":2.3447,"open":{"4":[1170,1500],"5":[1170,1500],"6":[1170,1500]},"kind":"club"},{"id":"virage","city":"paris","name":"Virage","area":"17e — sous le périphérique","intensity":4,"cap":1200,"hours":"","equiv":"lofi","line":"Semi-open-air under the ring road, built out of scrapped cars.","note":"Built under the open-air périphérique on the grounds of a former car pound, where the abandoned carcasses were reused for the decor. Mirrors the format completely — industrial aesthetic, open-air transitions, high-energy electronic programming and a community-driven dance culture, with a strong focus on LGBTQIA+ communities.","tags":["industrial","outdoor","queer","community","daytime","house"],"rooms":[],"nights":["Seasonal — spring through summer"],"links":{"ra":"https://ra.co/search?q=virage%20paris","map":"https://www.google.com/maps/search/Virage+Paris+17e+p%C3%A9riph%C3%A9rique"},"status":"open","draft":false,"lat":48.8955,"lon":2.3155,"open":{"5":[1080,1680],"6":[1080,1680]},"kind":"club"},{"id":"fvtvr","city":"paris","name":"FVTVR","area":"13e — sous la Cité de la Mode","intensity":4,"cap":700,"hours":"","equiv":"shelter","line":"Brutalist, dark, minimal — and one of the best rigs in the country.","note":"The exact layout sibling: raw and minimalist, tucked underneath the Cité de la Mode et du Design on the Quai d'Austerlitz. Brutalist, dark, minimal visual clutter, and built around a premium latest-generation L-Acoustics system widely called one of the most sophisticated in the capital.","tags":["soundsystem","brutalist","techno","house","dark","dancers"],"rooms":[],"nights":[],"links":{"ra":"https://ra.co/search?q=fvtvr","map":"https://www.google.com/maps/search/FVTVR+34+Quai+d%27Austerlitz+Paris"},"status":"open","draft":false,"lat":48.839,"lon":2.37,"open":{"5":[1439,1859],"6":[1439,1859]},"kind":"club"},{"id":"kilowatt","city":"paris","name":"Le Kilowatt","area":"Vitry-sur-Seine (banlieue sud)","intensity":3,"cap":3000,"hours":"","equiv":"ndsm","line":"Where Paris goes when the event needs a hangar, not a club.","note":"Large-scale industrial events that keep real underground credibility rely on spaces like this, plus specialised takeovers at the Le Bourget exhibition centre — treating the massive scale with architectural awe rather than a corny EDM festival vibe. Bar, club and open-air on one site south of the city.","tags":["industrial","scale","outdoor","techno","takeovers"],"rooms":[],"nights":["Event-led, plus Le Bourget takeovers for the largest bills"],"links":{"web":"https://lekilowatt.fr","ra":"https://ra.co/search?q=kilowatt%20vitry","map":"https://www.google.com/maps/search/Le+Kilowatt+Vitry-sur-Seine"},"status":"open","draft":false,"lat":48.7873,"lon":2.3925,"kind":"club"},{"id":"atelier","city":"paris","name":"Atelier des Lumières","area":"11e — ancienne fonderie","intensity":1,"cap":1200,"hours":"","equiv":"amaze","line":"140 projectors in a former foundry. Immersion first, clubbing second.","note":"Paris has no static, fully electronic venue of this kind — but the high-concept electronic live shows staged inside these immersive projection rooms capture the same multi-sensory execution. 3,300m² of former foundry, walls ten metres high, 140 video projectors and a spatialised sound system.","tags":["immersive","audiovisual","premium","spatial","projection"],"rooms":[],"nights":["Electronic takeovers and one-off live shows, not a weekly club"],"links":{"web":"https://www.atelier-lumieres.com","ra":"https://ra.co/search?q=atelier%20des%20lumieres","map":"https://www.google.com/maps/search/Atelier+des+Lumi%C3%A8res+Paris"},"status":"open","draft":false,"lat":48.8602,"lon":2.3797,"kind":"club"},{"id":"rexclub","city":"paris","name":"Rex Club","area":"2e — Grands Boulevards","intensity":4,"cap":700,"hours":"Wed–Sat 23:30–06:00","line":"The best-sounding room in France, and it knows it.","note":"Laurent Garnier's home room and the spiritual centre of French techno since the late 80s. The system is the reason to go — you hear things in records here you have never heard. Low ceiling, black walls, no distractions.","tags":["heavy","techno","institution","soundsystem"],"rooms":[],"nights":["Wed–Sat, techno-led programming"],"links":{"web":"https://www.rexclub.com","ra":"https://ra.co/search?q=rex%20club","map":"https://www.google.com/maps/search/Rex+Club+5+Boulevard+Poissonni%C3%A8re+Paris"},"status":"open","draft":true,"lat":48.8709,"lon":2.3466,"open":{"3":[1410,1800],"4":[1410,1800],"5":[1410,1800],"6":[1410,1800]},"kind":"club"},{"id":"djoon","city":"paris","name":"Djoon","area":"13e — Quai d'Austerlitz","intensity":3,"cap":300,"hours":"Fri–Sat 23:30–06:00, occasional Sundays","line":"Soulful house for people who actually dance.","note":"The warm end of Paris. Deep, soulful, disco and Afro-house, and a crowd that dances properly rather than facing the booth. If you want the opposite of a techno night, this is it — and the Sunday sessions are the real thing.","tags":["warm","house","disco","soulful","dancers"],"rooms":[],"nights":["Fri–Sat house & disco","Sunday sessions when programmed"],"links":{"web":"https://www.djoon.com","ra":"https://ra.co/search?q=djoon","map":"https://www.google.com/maps/search/Djoon+22+Boulevard+Vincent+Auriol+Paris"},"status":"open","draft":false,"lat":48.8368,"lon":2.3717,"open":{"5":[1410,1800],"6":[1410,1800]},"kind":"club"},{"id":"badaboum","city":"paris","name":"Badaboum","area":"11e — Bastille","intensity":3,"cap":300,"hours":"Wed–Sat 23:30–06:00","line":"Small club, cocktail room next door, one of the best booths in Europe.","note":"The layout is the trick — a proper dark club room, and through a door, a completely separate cocktail bar with a totally different mood. You can reset and go back in. The booth is famously good and DJs love playing here.","tags":["house","techno","intimate","warm","central"],"rooms":[{"name":"Club","intensity":3,"note":"Dark, low, proper dancefloor."},{"name":"Bar","intensity":1,"note":"Separate cocktail room. Talk, reset, go back in."}],"nights":["Wed–Sat, house and techno leaning"],"links":{"web":"https://badaboum.paris","ra":"https://ra.co/search?q=badaboum","map":"https://www.google.com/maps/search/Badaboum+2+bis+Rue+des+Taillandiers+Paris"},"status":"open","draft":true,"lat":48.8541,"lon":2.3757,"open":{"3":[1410,1800],"4":[1410,1800],"5":[1410,1800],"6":[1410,1800]},"kind":"club"},{"id":"nuitsfauves","city":"paris","name":"Nuits Fauves","area":"13e — Gare d'Austerlitz","intensity":4,"cap":500,"hours":"Fri–Sat 23:30–06:00","line":"Under the bridge by the river, hard and late.","note":"Riverside, near the Austerlitz cluster, and harder than most of the city. Terrace on the Seine is a good escape valve. Pairs naturally with Djoon in the same area if you want two moods in one night.","tags":["heavy","techno","allnighter"],"rooms":[{"name":"Main","intensity":4,"note":"Dark club room."},{"name":"Terrasse","intensity":2,"note":"On the Seine. Sunrise here is worth staying for."}],"nights":["Fri–Sat techno programming"],"links":{"ra":"https://ra.co/search?q=nuits%20fauves","map":"https://www.google.com/maps/search/Nuits+Fauves+Paris"},"status":"closed","draft":true,"lat":48.8412,"lon":2.3672,"open":{"5":[1410,1800],"6":[1410,1800]},"kind":"club"},{"id":"lajava","city":"paris","name":"La Java","area":"20e — Belleville","intensity":4,"cap":400,"hours":"Fri–Sat 23:30–06:00","line":"A 1920s dance hall basement in Belleville.","note":"Historic room — Piaf played here — now a sweaty basement with good leftfield and club bookings. Belleville location means the night can continue in every direction afterwards.","tags":["house","leftfield","intimate","warm"],"rooms":[],"nights":["Fri–Sat, promoter-led"],"links":{"ra":"https://ra.co/search?q=la%20java%20paris","map":"https://www.google.com/maps/search/La+Java+105+Rue+du+Faubourg+du+Temple+Paris"},"status":"open","draft":true,"lat":48.8713,"lon":2.3737,"open":{"5":[1410,1800],"6":[1410,1800]},"kind":"club"},{"id":"petitbain","city":"paris","name":"Petit Bain","area":"13e — Quai de la Gare","intensity":2,"cap":300,"hours":"Evenings into the night, rooftop in summer","line":"A floating barge with a rooftop and a garden.","note":"A boat moored on the Seine with a restaurant, a rooftop, and a club room in the hull. Lighter programming, great for an early-evening start before something heavier. Rooftop at sunset is the draw.","tags":["warm","outdoor","intimate","daytime"],"rooms":[{"name":"Rooftop","intensity":1,"note":"Sunset, drinks, light selections."},{"name":"Hull","intensity":3,"note":"The club room below deck."}],"nights":["Mixed live and club programming"],"links":{"web":"https://www.petitbain.org","ra":"https://ra.co/search?q=petit%20bain","map":"https://www.google.com/maps/search/Petit+Bain+Paris"},"status":"open","draft":true,"lat":48.834,"lon":2.3757,"open":{"3":[1140,1560],"4":[1140,1560],"5":[1140,1560],"6":[1140,1560]},"kind":"club"},{"id":"dehorsbrut","city":"paris","name":"Dehors Brut","area":"12e — Bercy","intensity":2,"cap":1500,"hours":"Daytime — roughly 14:00 to midnight, summer season","line":"Open-air concrete under the Bercy arches, in daylight.","note":"The Paris day-party. Runs through the warm months in an open concrete space near Bercy. Different energy entirely — sunglasses, beers, house music, home by midnight.","tags":["outdoor","daytime","house","warm"],"rooms":[],"nights":["Summer season, weekend daytimes"],"links":{"ra":"https://ra.co/search?q=dehors%20brut","map":"https://www.google.com/maps/search/Dehors+Brut+Bercy+Paris"},"status":"closed","draft":true,"lat":48.833,"lon":2.3866,"open":{"0":[840,1440],"6":[840,1440]},"kind":"club"},{"id":"silencio","city":"paris","name":"Silencio","area":"2e — Grands Boulevards","intensity":2,"cap":200,"hours":"Members until midnight, then open to the public","line":"David Lynch designed a members' club and it looks like it.","note":"Gold-leafed, mirrored, six metres underground, designed by Lynch himself. Members only until midnight, public after — which is the move. Not a rave. Go for the room and a late drink, not for a peak-time set.","tags":["listening","warm","intimate","central","design"],"rooms":[],"nights":["Open to non-members after midnight"],"links":{"web":"https://silencio-club.com","ra":"https://ra.co/search?q=silencio%20paris","map":"https://www.google.com/maps/search/Silencio+142+Rue+Montmartre+Paris"},"status":"open","draft":true,"lat":48.8693,"lon":2.3428,"open":{"4":[1380,1680],"5":[1380,1680],"6":[1380,1680]},"kind":"club"},{"id":"t7","city":"paris","name":"T7","area":"15e — Paris Expo, Porte de Versailles","intensity":4,"cap":1500,"hours":"Fri–Sat, late into the morning","line":"A techno hall on the roof of the Paris Expo, terrace attached.","note":"Terminal 7, on top of the Paris Expo halls at Porte de Versailles — 1000m² indoors plus a 400m² terrace, programmed towards minimal and techno. Industrial scale without leaving the city.","tags":["heavy","techno","bigroom","industrial","allnighter"],"rooms":[],"nights":["Fri–Sat, hard techno programming"],"links":{"ra":"https://ra.co/search?q=t7%20paris","map":"https://www.google.com/maps/search/T7+Paris+Expo+Porte+de+Versailles"},"status":"open","draft":false,"lat":48.8322,"lon":2.2877,"open":{"5":[1410,1860],"6":[1410,1860]},"kind":"club"},{"id":"concrete","city":"paris","name":"Concrete","area":"12e — Port de la Rapée","intensity":5,"cap":1200,"hours":"Historically Saturday 07:00 through Sunday night","line":"The boat that invented the Paris after-hours.","note":"Closed in 2019. Listed because it changed the city — the Saturday-morning start and the 24-hour licence campaign that followed came out of here, and most of the current Paris scene grew from that crew. RIP.","tags":["heavy","techno","allnighter","historic"],"rooms":[],"nights":["—"],"links":{"ra":"https://ra.co/search?q=concrete%20paris","map":"https://www.google.com/maps/search/Port+de+la+Rap%C3%A9e+Paris"},"status":"closed","draft":true,"lat":48.845,"lon":2.3665,"kind":"club"},{"id":"thuishaven","city":"amsterdam","name":"Thuishaven","area":"Westpoort","intensity":3,"cap":3000,"hours":"24-hour licence — parties run from Saturday into Monday","line":"A permanent festival site on the industrial edge of the harbour.","note":"Tents, campfires, sculptures and a licence that lets it run for 48 hours. It's the closest thing to a permanent outdoor festival in a European city. Deeply un-serious in the best way — people are still there on Monday morning.","tags":["outdoor","daytime","allnighter","house","techno","24h"],"rooms":[{"name":"Main tent","intensity":4,"note":"The big one. Techno-leaning."},{"name":"Outdoor stages","intensity":2,"note":"Daylight, campfires, lighter."}],"nights":["Weekend-long, Saturday through Monday"],"links":{"web":"https://www.thuishaven.nl","ra":"https://ra.co/search?q=thuishaven","map":"https://www.google.com/maps/search/Thuishaven+Amsterdam"},"status":"open","draft":true,"open":{"6":[840,3480]},"lat":52.402,"lon":4.848,"kind":"club"},{"id":"doka","city":"amsterdam","name":"Doka","area":"Oost — Volkshotel","intensity":3,"cap":200,"hours":"Most nights until 03:00–04:00","line":"A hotel basement bar with better music than it needs.","note":"In the basement of the Volkshotel — a former newspaper building. Cocktail bar energy with real DJs, open most nights of the week. The right answer on a Tuesday, and useful during ADE when everything else is sold out.","tags":["warm","house","intimate","listening","central"],"rooms":[],"nights":["Most nights — no need to plan"],"links":{"web":"https://www.volkshotel.nl/doka","ra":"https://ra.co/search?q=doka%20amsterdam","map":"https://www.google.com/maps/search/Volkshotel+Doka+Amsterdam"},"status":"open","draft":true,"open":{"0":[1200,1680],"1":[1200,1680],"2":[1200,1680],"3":[1200,1680],"4":[1200,1680],"5":[1200,1680],"6":[1200,1680]},"lat":52.354,"lon":4.911,"kind":"club"},{"id":"ot301","city":"amsterdam","name":"OT301","area":"Oud-West — Overtoom","intensity":5,"cap":300,"hours":"Varies — cinema, studios, club nights","line":"A legalised squat that still behaves like one.","note":"Former film academy, squatted in 1999, now a legal cultural centre with a cinema, studios, a vegan restaurant and a club room. Cheap, political, unpolished, and programming you won't find anywhere commercial.","tags":["diy","leftfield","cheap","queer"],"rooms":[],"nights":["Varies widely — check the calendar"],"links":{"web":"https://www.ot301.nl","ra":"https://ra.co/search?q=ot301","map":"https://www.google.com/maps/search/OT301+Overtoom+Amsterdam"},"status":"open","draft":true,"lat":52.36,"lon":4.862,"kind":"club"},{"id":"sexyland","city":"amsterdam","name":"Sexyland World","area":"Noord","intensity":5,"cap":400,"hours":"Varies wildly","line":"A different owner every day of the year. Genuinely.","note":"Started as a club where 365 different members each programmed one day of the year, and kept the spirit. Queer, chaotic, unpredictable. You cannot know what you're walking into, which is exactly why you should.","tags":["queer","leftfield","diy","adventurous"],"rooms":[],"nights":["Unpredictable by design — check the calendar"],"links":{"web":"https://sexylandworld.com","ra":"https://ra.co/search?q=sexyland%20amsterdam","map":"https://www.google.com/maps/search/Sexyland+World+Amsterdam+Noord"},"status":"open","draft":true,"lat":52.403,"lon":4.913,"kind":"club"},{"id":"bitterzoet","city":"amsterdam","name":"Bitterzoet","area":"Centrum","intensity":3,"cap":300,"hours":"Most nights until 04:00","line":"Small central room, hip-hop and broken beats as often as house.","note":"One of the few central rooms still worth going to. Wider than four-four — soul, hip-hop, Afrobeat, broken beat. Good for a night that isn't about techno.","tags":["warm","intimate","central","leftfield"],"rooms":[],"nights":["Most nights, broad programming"],"links":{"web":"https://www.bitterzoet.com","ra":"https://ra.co/search?q=bitterzoet","map":"https://www.google.com/maps/search/Bitterzoet+Amsterdam"},"status":"open","draft":true,"open":{"3":[1320,1680],"4":[1320,1680],"5":[1320,1680],"6":[1320,1680]},"lat":52.3775,"lon":4.893,"kind":"club"},{"id":"elementenstraat","city":"amsterdam","name":"Warehouse Elementenstraat","area":"Westpoort","intensity":3,"cap":3000,"hours":"Event-dependent, ADE and Awakenings dates","line":"The big industrial hall. Where ADE goes properly loud.","note":"A raw warehouse in the western docklands used for the largest techno events in the city — Awakenings and the biggest ADE nights. Not a club with a calendar; it's a shell that gets built out per event. Check what's on rather than turning up.","tags":["heavy","techno","bigroom","industrial","festival"],"rooms":[],"nights":["Event-only — Awakenings, ADE, large one-offs"],"links":{"ra":"https://ra.co/search?q=elementenstraat%20amsterdam","map":"https://www.google.com/maps/search/Elementenstraat+Amsterdam"},"status":"open","draft":true,"lat":52.393,"lon":4.818,"kind":"club"},{"id":"yoyo","city":"paris","name":"YOYO — Palais de Tokyo","area":"16e — Avenue du Président Wilson","intensity":2,"cap":500,"hours":"Thu–Sat 23:00–05:00","draft":false,"line":"A stripped-concrete club under the west wing of a contemporary art museum.","note":"Tucked beneath the west wing of the Palais de Tokyo, bare concrete walls, with a programme built around the young contemporary scene — sound and visual experimentation, dance, electronic music. The art institution above lends it a prestige most club rooms cannot buy. Scales past a thousand for the bigger nights.","tags":["institution","artschool","experimental","central","prestige"],"rooms":[],"nights":["Thu–Sat"],"links":{"web":"https://palaisdetokyo.com/en/the-yoyo/","ra":"https://ra.co/search?q=yoyo%20palais%20de%20tokyo","map":"https://www.google.com/maps/search/Palais+de+Tokyo+13+Avenue+du+Pr%C3%A9sident+Wilson+Paris"},"status":"open","lat":48.8643,"lon":2.2967,"open":{"4":[1380,1740],"5":[1380,1740],"6":[1380,1740]},"kind":"club"},{"id":"zeralda","city":"paris","name":"Le Zeralda","area":"Bagnolet — 125 rue Gallieni","intensity":5,"cap":350,"hours":"06:00–00:00","draft":false,"line":"Opens at six in the morning, when everywhere else is shutting.","note":"Opened September 2026 at Porte de Bagnolet, programming the quintessence of the most counter-cultural angle of music — experimental electro, noise, new wave and punk. Runs as a hybrid: concerts proper, then afters. L-Acoustics system. Home to afterparties for the Parisian techno-goth night Khaos.","tags":["experimental","noise","punk","newwave","industrial","afters","soundsystem","new"],"rooms":[],"nights":["Concerts, with afters attached","Khaos afterparties"],"links":{"ra":"https://ra.co/search?q=zeralda","map":"https://www.google.com/maps/search/125+rue+Gallieni+Bagnolet","press":"https://www.tsugi.fr/le-zeralda-une-nouvelle-salle-de-concert-a-la-programmation-defricheuse-vient-douvrir-a-bagnolet/"},"status":"open","lat":48.8655,"lon":2.413,"open":{"0":[360,1440],"6":[360,1440]},"kind":"club"},{"id":"warehouse","city":"nantes","name":"Warehouse","area":"Île de Nantes — Hangar à Bananes","intensity":3,"cap":2500,"hours":"Fri–Sat, late","lat":47.202,"lon":-1.572,"draft":true,"line":"A banana warehouse turned into the biggest floor in western France.","note":"3,500m² in the Hangar à Bananes, two rooms — a French-Italian MDC rig in the main, Funktion-One in the second. Ranked 55th in the DJ Mag Top 100 in 2025 and second in France. Programming runs melodic techno, industrial techno and house across nights like Under, Nantes Rave Techno and Terror Jungle.","tags":["techno","bigroom","industrial","soundsystem","house"],"rooms":[{"name":"Main","intensity":3,"note":"MDC French-Italian system. The big one."},{"name":"Room 2","intensity":4,"note":"Funktion-One. Harder, tighter."}],"nights":["Under · Nantes Rave Techno · Terror Jungle"],"links":{"ra":"https://ra.co/search?q=warehouse%20nantes","map":"https://www.google.com/maps/search/Warehouse+Hangar+%C3%A0+Bananes+Nantes"},"status":"open","open":{"5":[1439,1799],"6":[1439,1799]},"kind":"club"},{"id":"stereolux","city":"nantes","name":"Stereolux","area":"Île de Nantes — Bd Léon Bureau","intensity":2,"cap":1200,"hours":"Thu–Sat, evenings","lat":47.2045,"lon":-1.5665,"draft":true,"line":"Publicly funded, seriously booked, and home to Scopitone.","note":"Opened on the Île de Nantes in 2011 as a venue for current music and digital arts. Two rooms — Maxi at around 1,200 and Micro at around 400 — running everything from post-punk to techno, plus the annual Scopitone festival and its Electronic Nights.","tags":["institution","digitalarts","festival","prestige","multiroom"],"rooms":[{"name":"Maxi","intensity":2,"note":"~1,200. The main hall."},{"name":"Micro","intensity":3,"note":"~400. Smaller, sharper bookings."}],"nights":["Electronic Nights · Scopitone festival"],"links":{"web":"https://stereolux.org","ra":"https://ra.co/search?q=stereolux","map":"https://www.google.com/maps/search/Stereolux+Nantes"},"status":"open","open":{"4":[1170,1440],"5":[1170,1440],"6":[1170,1440]},"kind":"club"},{"id":"ferrailleur","city":"nantes","name":"Le Ferrailleur","area":"Île de Nantes — Quai des Antilles","intensity":4,"cap":500,"hours":"Thu–Sat, late","lat":47.2015,"lon":-1.5745,"draft":true,"line":"Industrial room wedged under a Loire bridge.","note":"Electronic and dance music in an industrial space beneath a bridge over the Loire, on the Île de Nantes. One of the most respected club rooms in western France.","tags":["industrial","techno","riverside","respected"],"rooms":[],"nights":[],"links":{"ra":"https://ra.co/search?q=le%20ferrailleur%20nantes","map":"https://www.google.com/maps/search/Le+Ferrailleur+Quai+des+Antilles+Nantes"},"status":"open","open":{"4":[1380,1740],"5":[1380,1740],"6":[1380,1740]},"kind":"club"},{"id":"macadam","city":"nantes","name":"Macadam","area":"Chantenay — Bd de Chantenay","intensity":5,"cap":500,"hours":"Fri–Sat, late","lat":47.205,"lon":-1.588,"draft":true,"line":"Quadraphonic Funktion-One and no interest in anything else.","note":"Dedicated to electronic music and widely called the emblematic techno club of Nantes. 363m² on the ground floor, another 154m² above and a 200m² terrace, on a quadraphonic Funktion-One system.","tags":["techno","soundsystem","quadraphonic","outdoor","dedicated"],"rooms":[],"nights":[],"links":{"web":"https://www.macadam-nantes.fr","ra":"https://ra.co/search?q=macadam%20nantes","map":"https://www.google.com/maps/search/Macadam+Boulevard+de+Chantenay+Nantes"},"status":"open","open":{"5":[1380,1740],"6":[1380,1740]},"kind":"club"},{"id":"lieuunique","city":"nantes","name":"Le Lieu Unique","area":"Centre — ancienne biscuiterie LU","intensity":2,"cap":1000,"hours":"","lat":47.2162,"lon":-1.5468,"draft":true,"line":"The old LU biscuit factory, tower and all, running techno between the exhibitions.","note":"Not a club by default, but it folds techno into exhibitions, live performance and whatever else is on, in the former LU biscuit works with its landmark tower. Event-led rather than a weekly rota.","tags":["institution","artschool","experimental","central"],"rooms":[],"nights":["Event-led"],"links":{"web":"https://www.lelieuunique.com","ra":"https://ra.co/search?q=lieu%20unique%20nantes","map":"https://www.google.com/maps/search/Le+Lieu+Unique+Nantes"},"status":"open","kind":"club"},{"id":"afaslive","city":"amsterdam","name":"AFAS Live","area":"Zuidoost — Arena Boulevard","intensity":1,"cap":6000,"hours":"","lat":52.3122,"lon":4.9447,"draft":true,"line":"Arena-scale. Where the big-ticket ADE shows land.","note":"A 6,000-capacity arena out by the Johan Cruijff ArenA in Zuidoost. Not a club — a production venue, and the far commercial end of the scale. During ADE it takes the largest single-night shows.","tags":["arena","bigroom","production","commercial"],"rooms":[],"nights":[],"links":{"web":"https://www.afaslive.nl","map":"https://www.google.com/maps/search/AFAS+Live+Amsterdam"},"status":"open","kind":"club"},{"city":"amsterdam","hours":"","draft":true,"rooms":[],"nights":[],"links":{"ra":"https://ra.co/search?q=The%20Loft%20amsterdam","map":"https://www.google.com/maps/search/The%20Loft%20Amsterdam"},"status":"open","id":"theloft","name":"The Loft","area":"Noord — A'DAM Toren, 16th floor","intensity":2,"cap":350,"lat":52.3847,"lon":4.9012,"line":"Sixteen floors above Shelter, in the same tower.","note":"A penthouse room on the 16th floor of the A'DAM Toren with seven-metre floor-to-ceiling windows over the IJ. Intimate at 350, and the polished end of the city's electronic programming — Shelter is in the basement of the same building.","tags":["panoramic","intimate","premium","house","techno"],"kind":"club"},{"city":"amsterdam","hours":"","draft":true,"rooms":[],"nights":[],"links":{"ra":"https://ra.co/search?q=BRET%20amsterdam","map":"https://www.google.com/maps/search/BRET%20Amsterdam"},"status":"open","id":"bret","name":"BRET","area":"West — Sloterdijk","intensity":3,"cap":400,"lat":52.3885,"lon":4.8375,"line":"Stacked shipping containers by the station, red as anything.","note":"Built from assembled shipping containers next to Sloterdijk station — restaurant and beer garden by day, electronic club once it goes dark. Running since 2015.","tags":["containers","outdoor","house","techno","westside"],"kind":"club"},{"city":"amsterdam","hours":"","draft":true,"rooms":[],"nights":[],"links":{"ra":"https://ra.co/search?q=Het%20Sieraad%20amsterdam","map":"https://www.google.com/maps/search/Het%20Sieraad%20Amsterdam"},"status":"open","id":"hetsieraad","name":"Het Sieraad","area":"West — Postjesweg","intensity":3,"cap":1300,"lat":52.3663,"lon":4.8562,"line":"A hundred-year-old craft school with a glass-roofed atrium.","note":"A former craft school on the canal in West, with a rounded façade and a big atrium under a glass roof. Programming runs melodic techno through to Afro house.","tags":["historic","atrium","melodic","afro house","techno"],"kind":"club"},{"city":"amsterdam","kind":"bar","intensity":2,"hours":"","draft":true,"rooms":[],"nights":[],"status":"open","links":{"ra":"https://ra.co/search?q=Pllek%20amsterdam","map":"https://www.google.com/maps/search/Pllek%20Amsterdam"},"id":"pllek","name":"Pllek","area":"Noord — NDSM wharf","lat":52.4013,"lon":4.8927,"cap":600,"line":"Containers on the water with sand, food and a sunset over the IJ.","note":"Built from shipping containers on the NDSM wharf, with a man-made beach facing the water. Restaurant and bar all day, DJs later, and the crowd is an even split of locals, creatives and whoever got off the ferry. Five minutes from NDSM Warehouse.","tags":["waterside","terrace","food","sunset","djs"],"open":{"0":[660,1500],"1":[660,1500],"2":[660,1500],"3":[660,1500],"4":[660,1560],"5":[660,1620],"6":[660,1620]}},{"city":"amsterdam","kind":"bar","intensity":2,"hours":"","draft":true,"rooms":[],"nights":[],"status":"open","links":{"ra":"https://ra.co/search?q=Noorderlicht%20amsterdam","map":"https://www.google.com/maps/search/Noorderlicht%20Amsterdam"},"id":"noorderlicht","name":"Noorderlicht","area":"Noord — NDSM wharf","lat":52.4008,"lon":4.8945,"cap":400,"line":"Greenhouse on the wharf, terrace out front.","note":"A greenhouse-ish café on the NDSM wharf with a big terrace and a steady run of live music and DJs. Scruffier and warmer than its neighbours.","tags":["waterside","terrace","greenhouse","live","djs"],"open":{"0":[660,1440],"2":[660,1440],"3":[660,1440],"4":[660,1500],"5":[660,1560],"6":[660,1560]}},{"city":"amsterdam","kind":"bar","intensity":2,"hours":"","draft":true,"rooms":[],"nights":[],"status":"open","links":{"ra":"https://ra.co/search?q=Hannekes%20Boom%20amsterdam","map":"https://www.google.com/maps/search/Hannekes%20Boom%20Amsterdam"},"id":"hannekesboom","name":"Hannekes Boom","area":"Centrum — Dijksgracht","lat":52.376,"lon":4.912,"cap":500,"line":"Wooden shack on the water. The most mixed crowd in the city.","note":"A self-built wooden bar on the water near the Nemo, with a big outdoor deck. Beer in the afternoon, DJs at night, and everybody ends up there at some point.","tags":["waterside","terrace","central","djs","mixed"],"open":{"0":[660,1620],"1":[660,1620],"2":[660,1620],"3":[660,1620],"4":[660,1620],"5":[660,1800],"6":[660,1800]}},{"city":"amsterdam","kind":"bar","intensity":2,"hours":"","draft":true,"rooms":[],"nights":[],"status":"open","links":{"ra":"https://ra.co/search?q=Skatecaf%C3%A9%20amsterdam","map":"https://www.google.com/maps/search/Skatecaf%C3%A9%20Amsterdam"},"id":"skatecafe","name":"Skatecafé","area":"Noord — Papaverweg","lat":52.3995,"lon":4.895,"cap":500,"line":"Skate bowl at the front, club at the back.","note":"An old garage in Noord with a working skate bowl and a restaurant at the front, and a proper club room behind it. Easy to walk into, hard to leave.","tags":["skate","food","club","noord","djs"],"open":{"0":[1020,1500],"3":[1020,1620],"4":[1020,1620],"5":[1020,1800],"6":[1020,1800]}},{"city":"amsterdam","kind":"bar","intensity":2,"hours":"","draft":true,"rooms":[],"nights":[],"status":"open","links":{"ra":"https://ra.co/search?q=De%20Ceuvel%20amsterdam","map":"https://www.google.com/maps/search/De%20Ceuvel%20Amsterdam"},"id":"deceuvel","name":"De Ceuvel","area":"Noord — Korte Papaverweg","lat":52.3965,"lon":4.8985,"cap":300,"line":"Houseboats beached on a cleaned-up shipyard.","note":"A former shipyard turned into a sustainability experiment — old houseboats dragged onto polluted ground, now a café with a jetty and a terrace. Daytime mostly, with occasional music.","tags":["waterside","terrace","daytime","noord"],"open":{"0":[660,1380],"2":[660,1380],"3":[660,1380],"4":[660,1380],"5":[660,1440],"6":[660,1440]}},{"city":"amsterdam","kind":"bar","intensity":2,"hours":"","draft":true,"rooms":[],"nights":[],"status":"open","links":{"ra":"https://ra.co/search?q=Waterkant%20amsterdam","map":"https://www.google.com/maps/search/Waterkant%20Amsterdam"},"id":"waterkant","name":"Waterkant","area":"West — Marnixstraat","lat":52.372,"lon":4.879,"cap":600,"line":"Canalside terrace under a car park. Everyone passes through.","note":"A big canalside terrace tucked under a multi-storey car park in West. Caribbean food, cheap beer, and a crowd that skews young and very mixed.","tags":["canalside","terrace","central","cheap","mixed"],"open":{"0":[660,1500],"1":[660,1500],"2":[660,1500],"3":[660,1500],"4":[660,1560],"5":[660,1620],"6":[660,1620]}},{"id":"jimmywoo","city":"amsterdam","kind":"club","name":"Jimmy Woo","area":"Centrum — Korte Leidsedwarsstraat","intensity":2,"cap":500,"hours":"","draft":true,"lat":52.3638,"lon":4.883,"line":"Leidseplein's glamour club, disco-ball ceiling and a door policy.","note":"Open since 2003 just off Leidseplein, with a lounge upstairs and a low dark room below under a ceiling of hundreds of lights. Exclusive rather than underground, and 21+ on the door.","tags":["central","exclusive","doorpolicy","house","21plus"],"rooms":[],"nights":[],"status":"open","links":{"web":"https://www.jimmywoo.com","ra":"https://ra.co/search?q=jimmy%20woo%20amsterdam","map":"https://www.google.com/maps/search/Jimmy+Woo+Korte+Leidsedwarsstraat+Amsterdam"}}],"geo":{"paris":{"boundaryLabel":"Périphérique","boundary":[[48.8985,2.3445],[48.8985,2.3595],[48.8988,2.372],[48.8985,2.388],[48.8905,2.393],[48.883,2.402],[48.877,2.408],[48.8655,2.4095],[48.8535,2.413],[48.847,2.4155],[48.84,2.412],[48.8345,2.407],[48.829,2.396],[48.8265,2.388],[48.824,2.378],[48.8215,2.369],[48.8195,2.3585],[48.819,2.344],[48.8225,2.3255],[48.8265,2.305],[48.832,2.2875],[48.8375,2.276],[48.838,2.257],[48.8475,2.253],[48.858,2.262],[48.87,2.274],[48.878,2.282],[48.8865,2.293],[48.8945,2.313],[48.8975,2.33]],"water":[[48.8265,2.415],[48.829,2.409],[48.833,2.393],[48.8355,2.388],[48.84,2.376],[48.843,2.3675],[48.849,2.358],[48.852,2.354],[48.857,2.34],[48.86,2.332],[48.863,2.323],[48.864,2.312],[48.862,2.296],[48.858,2.288],[48.854,2.283],[48.846,2.272],[48.839,2.262],[48.84,2.248],[48.846,2.238]]},"london":{"boundaryLabel":"Zone 1","boundary":[[51.523,-0.176],[51.529,-0.143],[51.532,-0.12],[51.533,-0.106],[51.532,-0.098],[51.527,-0.087],[51.521,-0.078],[51.514,-0.073],[51.508,-0.076],[51.501,-0.081],[51.495,-0.09],[51.494,-0.1],[51.487,-0.113],[51.486,-0.124],[51.49,-0.16],[51.493,-0.187],[51.505,-0.195],[51.515,-0.187]],"water":[[51.487,-0.225],[51.488,-0.19],[51.483,-0.172],[51.4855,-0.145],[51.4875,-0.124],[51.5015,-0.1215],[51.5075,-0.0985],[51.508,-0.086],[51.5055,-0.0755],[51.5035,-0.0605],[51.4995,-0.0495],[51.4935,-0.043],[51.488,-0.036],[51.4885,-0.01],[51.499,-0.008],[51.5065,-0.009],[51.5085,0.0075],[51.503,0.027]]},"berlin":{"boundaryLabel":"Ringbahn","boundary":[[52.549,13.388],[52.549,13.413],[52.54,13.44],[52.529,13.462],[52.515,13.469],[52.503,13.469],[52.494,13.46],[52.483,13.456],[52.475,13.453],[52.47,13.435],[52.467,13.431],[52.468,13.405],[52.47,13.386],[52.475,13.365],[52.478,13.351],[52.478,13.34],[52.479,13.328],[52.481,13.311],[52.49,13.3],[52.496,13.296],[52.501,13.283],[52.509,13.279],[52.517,13.283],[52.53,13.299],[52.534,13.332],[52.537,13.343],[52.542,13.366]],"water":[[52.487,13.51],[52.49,13.488],[52.496,13.465],[52.501,13.453],[52.504,13.43],[52.509,13.418],[52.514,13.401],[52.52,13.372],[52.526,13.35],[52.531,13.332],[52.535,13.305],[52.533,13.27]]},"amsterdam":{"boundaryLabel":"A10 ring","boundary":[[52.403,4.89],[52.398,4.928],[52.39,4.95],[52.372,4.956],[52.356,4.953],[52.34,4.933],[52.33,4.92],[52.324,4.89],[52.323,4.87],[52.329,4.833],[52.335,4.81],[52.356,4.801],[52.37,4.802],[52.388,4.814],[52.397,4.83],[52.403,4.86]],"water":[[52.405,4.81],[52.398,4.85],[52.391,4.885],[52.3855,4.9],[52.382,4.918],[52.379,4.935],[52.376,4.955],[52.373,4.99]]},"nantes":{"boundaryLabel":"Périphérique nantais","boundary":[[47.272,-1.545],[47.262,-1.505],[47.245,-1.482],[47.238,-1.478],[47.208,-1.482],[47.19,-1.498],[47.183,-1.515],[47.176,-1.555],[47.178,-1.595],[47.192,-1.63],[47.218,-1.648],[47.245,-1.62],[47.265,-1.585]],"water":[[47.213,-1.47],[47.211,-1.5],[47.2085,-1.525],[47.2065,-1.545],[47.2045,-1.562],[47.202,-1.58],[47.1995,-1.6],[47.1985,-1.625],[47.2,-1.65]]}},"events":{"festivals":{"ade2026":{"city":"amsterdam","short":"ADE","name":"Amsterdam Dance Event","from":"2026-10-21","to":"2026-10-25","showFrom":"2026-09-12"}},"events":[{"id":"ade-shimza","festival":"ade2026","name":"DGTL ADE · Shimza & Co","venueId":"ndsm","venue":"NDSM Warehouse","date":"2026-10-24","start":"14:00","end":"22:30","genres":["afro house","house","techno"],"lineup":["Shimza","Âme","AMÉMÉ","Bedouin","DESIREE","JAMIIE","Alex Wann","Arodes","Meera","Stoffela"],"note":"Curated by Shimza. Daytime warehouse, deep hypnotic grooves and percussion.","url":"https://www.amsterdam-dance-event.nl/en/program/2026/dgtl-ade-shimza-co/2804073/"},{"id":"ade-descendants","festival":"ade2026","name":"DESCENDANTS","venueId":"parallel","venue":"Parallel","date":"2026-10-24","start":"23:59","end":"06:00","genres":["afrobeats","amapiano","afro/latin & global"],"lineup":[],"note":"Club night at Parallel. Afro, Latin and global.","url":"https://www.amsterdam-dance-event.nl/en/program/2026/descendants/2805095/"},{"id":"ade-zazu","festival":"ade2026","name":"ZAZU · SOLÈY by Francis Mercier","venueId":"afaslive","venue":"AFAS Live","date":"2026-10-24","start":"23:59","end":"07:00","genres":["afro-electronic","afro house"],"lineup":["Francis Mercier","Da Capo b2b Enoo Napa","Nitefreak b2b Bun Xapa","Samm b2b Ajna","Van Zand b2b Breyth","Juno b2b Unfazed","Afrojack (special guest)"],"price":"€45–100 GA","note":"Arena-scale Afro-electronic. The big-ticket one.","url":"https://www.afaslive.nl/agenda/zazu-presents-soley"},{"id":"ade-stateofff","festival":"ade2026","name":"State OFFF","venueId":"paradiso","venue":"Paradiso — Upstairs","date":"2026-10-22","start":"19:30","end":"23:30","genres":["baile funk","baltimore club","london bass","gqom"],"lineup":["State OFFF"],"price":"€19.20","note":"A/V performance — Umzimba. Live hardware percussion against a model turning sound into visuals.","url":"https://www.paradiso.nl/en/program/state-offf-ade/2901627"},{"id":"ade-malugi","festival":"ade2026","name":"Malugi","venueId":"paradiso","venue":"Paradiso","date":"2026-10-21","start":"17:00","end":"20:00","genres":["house"],"lineup":[],"note":"Early one. House, all night long billing.","endEst":true},{"id":"ade-sirene","festival":"ade2026","name":"S!RENE","venueId":"paradiso","venue":"Paradiso","date":"2026-10-21","start":"20:30","end":"23:00","genres":["afrobeats","hip-hop","live"],"lineup":[],"note":"Live, intimate room. Afro, Latin & global.","endEst":true},{"id":"ade-djsnake","festival":"ade2026","name":"DJ Snake","venueId":"paradiso","venue":"Paradiso","date":"2026-10-21","start":"23:59","end":"05:00","genres":["house","tech-house","hip-hop"],"lineup":["DJ Snake"],"note":"The big commercial draw of the opening night.","endEst":true},{"id":"ade-masonics","festival":"ade2026","name":"MASONICS","venueId":"lofi","venue":"Lofi","date":"2026-10-21","start":"22:00","end":"05:00","genres":["techno"],"lineup":["DJ Rush","Patrick Mason","Shinedoe","Laure Croft","Yasmin Regisford"],"note":"Hard, proper techno bill to open the week.","endEst":true},{"id":"ade-anjunadeep","festival":"ade2026","name":"Anjunadeep","venueId":"paradiso","venue":"Paradiso","date":"2026-10-22","start":"23:00","end":"06:00","genres":["melodic","trance","minimal-techno","techno"],"lineup":["Jody Wisternoff","James Grant","Ezequiel Arias","Martin Roth","Because of Art","Kasper Koman","Kloyd","Nicky Elisabeth","Rromarin"],"note":"All night long, in the church. The euphoric/melodic end, done properly.","endEst":true},{"id":"ade-lawrencehart","festival":"ade2026","name":"Lawrence Hart","venueId":"paradiso","venue":"Paradiso","date":"2026-10-22","start":"22:00","end":"23:30","genres":["house","live"],"lineup":["Lawrence Hart"],"note":"Live set, early.","endEst":true},{"id":"ade-lnr","festival":"ade2026","name":"LNR · ADE edition","venueId":"radion","venue":"Radion","date":"2026-10-22","start":"23:00","end":"08:00","genres":["techno"],"lineup":[],"note":"Techno at the 24-hour room.","endEst":true},{"id":"ade-hotmeal","festival":"ade2026","name":"Hot Meal","venueId":"lofi","venue":"Lofi","date":"2026-10-22","start":"22:00","end":"05:00","genres":["hard dance","techno"],"lineup":["Mija b2b MRD","Angel D'lite","Bad Boombox","Mischluft","Jessie Dols"],"note":"Hard dance and fast techno.","endEst":true},{"id":"ade-djbone","festival":"ade2026","name":"DJ Bone · FURTHER x Homeless Homies","venueId":"radion","venue":"Radion","date":"2026-10-23","start":"11:00","end":"23:00","genres":["detroit techno"],"lineup":["DJ Bone"],"note":"Daytime Detroit techno, twelve hours of it.","endEst":true},{"id":"ade-aura","festival":"ade2026","name":"AURA ADE Special w/ Hayes Collective","venueId":"radion","venue":"Radion","date":"2026-10-23","start":"23:00","end":"08:00","genres":["techno"],"lineup":["Hayes Collective"],"note":"Runs into Saturday on the 24-hour licence.","endEst":true},{"id":"ade-vbx","festival":"ade2026","name":"VBX","venueId":"lofi","venue":"Lofi","date":"2026-10-23","start":"23:30","end":"06:00","genres":["afro","latin & global","dub","house","techno"],"lineup":[],"note":"Afro, Latin and global crossed with dub, house and techno.","endEst":true},{"id":"ade-breakfast","festival":"ade2026","name":"Breakfast Club · The Final Stretch","venueId":"garagenoord","venue":"Garage Noord","date":"2026-10-25","start":"18:00","end":"00:00","genres":["house","deep house","electro","wave"],"lineup":["tINI","Angel D'lite","Akua","42nd Avenue b2b Mattie","Andy b2b Nathan Homan","Gusted"],"note":"Thirty hours. The closing party, at the room with the best crowd in the city.","endEst":false,"dur":1800},{"id":"up-garnier","festival":null,"city":"amsterdam","name":"Laurent Garnier","venueId":"thuishaven","venue":"Thuishaven","date":"2026-01-31","start":null,"end":null,"genres":[],"lineup":[],"note":"","dateEst":false,"yearUnconfirmed":true},{"id":"up-colyn","festival":null,"city":"amsterdam","name":"Colyn","venueId":"elementenstraat","venue":"Warehouse Elementenstraat","date":"2026-02-08","start":null,"end":null,"genres":[],"lineup":[],"note":"","dateEst":false,"yearUnconfirmed":true},{"id":"up-camelphat-shelter","festival":null,"city":"amsterdam","name":"CamelPhat","venueId":"shelter","venue":"Shelter","date":"2026-02-15","start":null,"end":null,"genres":[],"lineup":[],"note":"Day within the 15–16 weekend is a guess.","dateEst":true,"yearUnconfirmed":true},{"id":"up-camelphat-loft","festival":null,"city":"amsterdam","name":"CamelPhat","venueId":"theloft","venue":"The Loft","date":"2026-02-15","start":null,"end":null,"genres":[],"lineup":[],"note":"Same tower as Shelter, sixteen floors up. Day is a guess.","dateEst":true,"yearUnconfirmed":true},{"id":"up-camelphat-bret","festival":null,"city":"amsterdam","name":"CamelPhat","venueId":"bret","venue":"BRET","date":"2026-02-16","start":null,"end":null,"genres":[],"lineup":[],"note":"Day within the 15–16 weekend is a guess.","dateEst":true,"yearUnconfirmed":true},{"id":"up-einmusik","festival":null,"city":"amsterdam","name":"Komm schon Alter · Einmusik","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-03-14","start":null,"end":null,"genres":[],"lineup":[],"note":"","dateEst":false,"yearUnconfirmed":true},{"id":"up-mees","festival":null,"city":"amsterdam","name":"Mees Salomé","venueId":"elementenstraat","venue":"Warehouse Elementenstraat","date":"2026-03-15","start":null,"end":null,"genres":[],"lineup":[],"note":"","dateEst":false,"yearUnconfirmed":true},{"id":"ade-21-outkzt-ade-2026-het-veroni","festival":"ade2026","name":"OUTKZT ADE 2026","venueId":null,"venue":"Het Veronica Schip","date":"2026-10-21","start":"16:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-21-full-cycle-the-other-","festival":"ade2026","name":"Full Cycle","venueId":null,"venue":"The Other Side","date":"2026-10-21","start":"18:00","end":"21:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-21-hernan-cattaneo-b2b-nick-warren-6-hours-westweelde","festival":"ade2026","name":"Hernan Cattaneo b2b Nick Warren · 6 hours","venueId":null,"venue":"WestWeelde","date":"2026-10-21","start":"20:00","end":"03:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-21-lobster-invites-mella-dee-b2b-samuel-deep-ky-bret","festival":"ade2026","name":"LOBSTER INVITES: Mella Dee b2b Samuel Deep, Kyra Khaldi & Bisque","venueId":"bret","venue":"BRET","date":"2026-10-21","start":"20:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"Free"},{"id":"ade-21-together-the-other-","festival":"ade2026","name":"Together","venueId":null,"venue":"The Other Side","date":"2026-10-21","start":"22:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-21-the-garden-events-pres-all-night-long-record-hotel-aren","festival":"ade2026","name":"The Garden Events pres. ALL NIGHT LONG RECORDS","venueId":null,"venue":"Hotel Arena","date":"2026-10-21","start":"22:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-21-modern-funktion-shelter-am","festival":"ade2026","name":"Modern Funktion","venueId":"shelter","venue":"Shelter Amsterdam","date":"2026-10-21","start":"22:00","end":"05:00","genres":["melodic house"],"lineup":[],"note":"","endEst":false,"price":"€42.50"},{"id":"ade-22-selador-x-sudbeat-ade-special-het-veroni","festival":"ade2026","name":"Selador x Sudbeat ADE special","venueId":null,"venue":"Het Veronica Schip","date":"2026-10-22","start":"15:00","end":"02:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-moments-kaap-amste","festival":"ade2026","name":"Moments","venueId":null,"venue":"Kaap Amsterdam","date":"2026-10-22","start":"16:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-miss-monique-presents-siona-het-sieraa","festival":"ade2026","name":"Miss Monique presents Siona","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-10-22","start":"17:00","end":"22:30","genres":["progressive house"],"lineup":[],"note":"","endEst":false,"price":"€44.33"},{"id":"ade-22-full-cycle-the-other-","festival":"ade2026","name":"Full Cycle","venueId":null,"venue":"The Other Side","date":"2026-10-22","start":"18:00","end":"22:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-slapfunk-the-other-","festival":"ade2026","name":"Slapfunk","venueId":null,"venue":"The Other Side","date":"2026-10-22","start":"18:00","end":"21:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€40"},{"id":"ade-22-slacker-gaiser-live-marc-houle-live-olive-f--bret","festival":"ade2026","name":"SLACKER: Gaiser (live), Marc Houle (live), Olive F, Seth Troxler","venueId":"bret","venue":"BRET","date":"2026-10-22","start":"18:00","end":"06:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€37.50"},{"id":"ade-22-marginalia-x-ade-onderhans","festival":"ade2026","name":"Marginalia x ADE","venueId":null,"venue":"Onderhans","date":"2026-10-22","start":"18:00","end":"03:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-worakls-friends-westweelde","festival":"ade2026","name":"Worakls & friends","venueId":null,"venue":"WestWeelde","date":"2026-10-22","start":"22:00","end":"06:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-dj-kicks-ade-westweelde","festival":"ade2026","name":"DJ Kicks ADE","venueId":null,"venue":"WestWeelde","date":"2026-10-22","start":"22:00","end":"06:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-guy-j-all-night-long-ijland","festival":"ade2026","name":"Guy J · all night long","venueId":null,"venue":"Ijland","date":"2026-10-22","start":"23:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-22-adam-ten-b2b-mita-gami-het-sieraa","festival":"ade2026","name":"Adam Ten b2b Mita Gami","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-10-22","start":"23:45","end":"06:00","genres":["melodic house"],"lineup":[],"note":"","endEst":false,"price":"€34.50"},{"id":"ade-23-mano-le-tough-presents-maeve-bret","festival":"ade2026","name":"MANO LE TOUGH PRESENTS MAEVE","venueId":"bret","venue":"BRET","date":"2026-10-23","start":"12:00","end":"20:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€27.50"},{"id":"ade-23-we-are-lost-ade-westweelde","festival":"ade2026","name":"We Are Lost ADE","venueId":null,"venue":"WestWeelde","date":"2026-10-23","start":"14:00","end":"21:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-kompakt-ade-ijver","festival":"ade2026","name":"Kompakt ADE","venueId":null,"venue":"IJver","date":"2026-10-23","start":"14:00","end":"22:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-komm-schon-alter-daytime-the-other-","festival":"ade2026","name":"Komm schon Alter · Daytime","venueId":null,"venue":"The Other Side","date":"2026-10-23","start":"14:00","end":"22:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-ritter-butzke-x-casa-ade-cruise-boat-party","festival":"ade2026","name":"Ritter Butzke x Casa ADE Cruise","venueId":null,"venue":"Boat Party","date":"2026-10-23","start":"14:00","end":"21:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-off-script-x-moodyverse-het-veroni","festival":"ade2026","name":"Off Script x Moodyverse","venueId":null,"venue":"Het Veronica Schip","date":"2026-10-23","start":"15:00","end":"21:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-rose-ringed-presents-hrmny-het-sieraa","festival":"ade2026","name":"Rose Ringed presents HRMNY","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-10-23","start":"17:00","end":"23:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€45"},{"id":"ade-23-anz-mallaury-sherelle-bret","festival":"ade2026","name":"ANZ, MALLAURY, SHERELLE","venueId":"bret","venue":"BRET","date":"2026-10-23","start":"21:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€30"},{"id":"ade-23-fabric-x-loud-contact-ade-westweelde","festival":"ade2026","name":"fabric x Loud Contact ADE","venueId":null,"venue":"WestWeelde","date":"2026-10-23","start":"22:00","end":"07:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-audioholics-ade-pacific-am","festival":"ade2026","name":"Audioholics ADE","venueId":null,"venue":"Pacific Amsterdam","date":"2026-10-23","start":"22:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-rkp-presents-ade-showcase-het-veroni","festival":"ade2026","name":"RKP presents ADE Showcase","venueId":null,"venue":"Het Veronica Schip","date":"2026-10-23","start":"22:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-kater-on-the-other-side-the-other-","festival":"ade2026","name":"Kater on The Other Side","venueId":null,"venue":"The Other Side","date":"2026-10-23","start":"23:00","end":"05:30","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-23-slapfunk-shelter-am","festival":"ade2026","name":"Slapfunk","venueId":"shelter","venue":"Shelter Amsterdam","date":"2026-10-23","start":"23:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€40"},{"id":"ade-24-vbx-bret","festival":"ade2026","name":"VBX","venueId":"bret","venue":"BRET","date":"2026-10-24","start":"05:00","end":"19:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€32.50"},{"id":"ade-24-feestgedruis-enters-het-veroni","festival":"ade2026","name":"Feestgedruis enters","venueId":null,"venue":"Het Veronica Schip","date":"2026-10-24","start":"08:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-sasha-b2b-patrice-b-umel-6hrs-het-sieraa","festival":"ade2026","name":"Sasha b2b Patrice Bäumel · 6hrs","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-10-24","start":"13:00","end":"21:00","genres":["progressive house"],"lineup":[],"note":"","endEst":false,"price":"€63.72"},{"id":"ade-24-komm-schon-alter-daytime-the-other-","festival":"ade2026","name":"Komm schon Alter · Daytime","venueId":null,"venue":"The Other Side","date":"2026-10-24","start":"14:00","end":"22:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-the-seekers-of-light-saturday-day-westweelde","festival":"ade2026","name":"The Seekers of Light (Saturday Day)","venueId":null,"venue":"WestWeelde","date":"2026-10-24","start":"14:00","end":"22:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-goesting-ade-showcase-akhnaton","festival":"ade2026","name":"GOESTING ADE Showcase","venueId":null,"venue":"Akhnaton","date":"2026-10-24","start":"20:00","end":"03:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-blendsworld-melkweg","festival":"ade2026","name":"Blendsworld","venueId":"melkweg","venue":"Melkweg","date":"2026-10-24","start":"21:59","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-vessbroz-presents-kalut-hotel-aren","festival":"ade2026","name":"Vessbroz presents: KALUT","venueId":null,"venue":"Hotel Arena","date":"2026-10-24","start":"22:00","end":"04:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-stil-vor-talent-the-other-","festival":"ade2026","name":"Stil vor Talent","venueId":null,"venue":"The Other Side","date":"2026-10-24","start":"23:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-the-seekers-of-light-saturday-night-westweelde","festival":"ade2026","name":"The Seekers of Light (Saturday Night)","venueId":null,"venue":"WestWeelde","date":"2026-10-24","start":"23:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-24-pan-pot-presents-human-het-sieraa","festival":"ade2026","name":"PAN-POT presents HUMAN","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-10-24","start":"23:00","end":"07:00","genres":["techno"],"lineup":[],"note":"","endEst":false},{"id":"ade-24-brighter-days-x-life-and-death-shelter-am","festival":"ade2026","name":"Brighter Days x Life and Death","venueId":"shelter","venue":"Shelter Amsterdam","date":"2026-10-24","start":"23:30","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€37.50"},{"id":"ade-25-todd-terry-friends-het-sieraa","festival":"ade2026","name":"Todd Terry & Friends","venueId":"hetsieraad","venue":"Het Sieraad","date":"2026-10-25","start":"14:00","end":"23:00","genres":["house"],"lineup":[],"note":"","endEst":false},{"id":"ade-25-berg-audio-noorderlic","festival":"ade2026","name":"Berg Audio","venueId":null,"venue":"Noorderlicht NDSM","date":"2026-10-25","start":"14:00","end":"02:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-25-lost-miracle-ade-ijver","festival":"ade2026","name":"Lost Miracle ADE","venueId":null,"venue":"IJver","date":"2026-10-25","start":"14:00","end":"22:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-25-overbruggen-shelter-am","festival":"ade2026","name":"Overbruggen","venueId":"shelter","venue":"Shelter Amsterdam","date":"2026-10-25","start":"14:00","end":"21:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€45"},{"id":"ade-25-the-seekers-of-light-sunday-westweelde","festival":"ade2026","name":"The Seekers of Light (Sunday)","venueId":null,"venue":"WestWeelde","date":"2026-10-25","start":"15:00","end":"03:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-25-origins-x-deep-echoes-pres-all-hands-on-deck-het-veroni","festival":"ade2026","name":"ORIGINS x Deep Echoes pres. ALL HANDS ON DECK","venueId":null,"venue":"Het Veronica Schip","date":"2026-10-25","start":"16:00","end":"02:00","genres":[],"lineup":[],"note":"","endEst":false},{"id":"ade-25-vbx-shelter-am","festival":"ade2026","name":"VBX","venueId":"shelter","venue":"Shelter Amsterdam","date":"2026-10-25","start":"23:00","end":"05:00","genres":[],"lineup":[],"note":"","endEst":false,"price":"€42"},{"festival":"ade2026","venueId":"thuishaven","venue":"Thuishaven","price":null,"endEst":false,"id":"ade-thuis-fri-day","name":"Thuishaven ADE Friday Day","date":"2026-10-23","start":"16:00","end":"23:00","genres":[],"lineup":["Salute","Diffrent","Bella Claxton"],"note":"Daytime on the harbour edge."},{"festival":"ade2026","venueId":"thuishaven","venue":"Thuishaven","price":null,"endEst":false,"id":"ade-thuis-fri-night","name":"Thuishaven ADE Friday Night","date":"2026-10-23","start":"23:00","end":"06:00","genres":["techno","electro","wave"],"lineup":["Daria Kolosova","Tommy Holohan","Supergloss","Alec Dienaar"],"note":""},{"festival":"ade2026","venueId":"thuishaven","venue":"Thuishaven","price":null,"endEst":false,"id":"ade-thuis-sat-day","name":"Thuishaven ADE Saturday Day","date":"2026-10-24","start":"13:00","end":"23:00","genres":[],"lineup":["Michel de Hey","Philou Louzolo","Haven Trax","Jamback"],"note":"Philou Louzolo is Amsterdam's own Afro-electronic producer."},{"festival":"ade2026","venueId":"thuishaven","venue":"Thuishaven","price":null,"endEst":false,"id":"ade-thuis-sat-night","name":"Thuishaven ADE Saturday Night: AFTERJAM","date":"2026-10-24","start":"23:00","end":"05:00","genres":["house","tech-house"],"lineup":["Raresh","Michel de Hey","Jamback","Jhobei","Laura de Greef","Marlie"],"note":"Raresh. The groove bill of the weekend."},{"festival":"ade2026","venueId":"thuishaven","venue":"Thuishaven","price":null,"id":"ade-thuis-thu-glitterbox","name":"Glitterbox ADE","date":"2026-10-22","start":"16:00","end":"23:00","endEst":false,"genres":["disco","funk & soul","house"],"lineup":["Horse Meat Disco","Carl Craig","Eliza Rose","The Shapeshifters","HoneyLuv","Melvo Baptiste","Bridge","Ella Knight","Makèz","Laura Meester","Tonno Disko"],"note":"Listed as sold out."},{"festival":"ade2026","venueId":"thuishaven","venue":"Thuishaven","price":null,"id":"ade-thuis-thu-defected","name":"Defected ADE","date":"2026-10-22","start":"23:00","end":"06:00","endEst":true,"genres":["house"],"lineup":["Sam Divine","Melé","TSHA","Makèz","Joëlla Jackson","Ranger Trucco","RUZE"],"note":"Times not published; the night slot after Glitterbox."},{"id":"ade-majorleague","festival":"ade2026","name":"Major League DJz · Echoes Of Tomorrow","venueId":"jimmywoo","venue":"Jimmy Woo","date":"2026-10-23","start":"23:00","end":"05:00","endEst":false,"price":null,"genres":["afrobeats","house","afro/latin & global"],"lineup":["Major League DJz","KUKU"],"note":"21+ on the door."}]}};
+const CITIES = RAW.cities, BASE = RAW.venues;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- persistence ---------------- */
+let DB = null, EDITS = {}, ADDED = [];
+let PLAN = {};                       // eventId -> "going" | "friends" | "maybe"
+const LS = "nightform.v1";
+function loadLocal(){ try{ const s=JSON.parse(localStorage.getItem(LS)||"{}");
+  EDITS=s.edits||{}; ADDED=s.added||[]; PLAN=s.plan||{}; }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(LS,JSON.stringify({edits:EDITS,added:ADDED,plan:PLAN})); }catch(e){} }
+async function savePlan(){
+  saveLocal();
+  if(DB){ try{ await DB.doc("plan/marks").set({map:PLAN}); }catch(e){} }
+}
+loadLocal();
+
+(async ()=>{
+  try{
+    DB = await claude.use("db");
+    if(!DB) return;
+    DB.doc("edits/venues").onSnapshot(s=>{
+      if(s.exists){ EDITS = s.data().map || {}; saveLocal(); rebuild(true); }
+    }, ()=>{});
+    DB.doc("plan/marks").onSnapshot(s=>{
+      if(s.exists){ PLAN = s.data().map || {}; saveLocal();
+        if(document.getElementById("prog").classList.contains("on")) renderProgramme(); }
+    }, ()=>{});
+    DB.doc("edits/added").onSnapshot(s=>{
+      if(s.exists){ ADDED = s.data().list || []; saveLocal(); rebuild(true); }
+    }, ()=>{});
+  }catch(e){}
+})();
+async function persist(){
+  saveLocal();
+  if(!DB) return false;
+  try{
+    await DB.doc("edits/venues").set({map:EDITS});
+    await DB.doc("edits/added").set({list:ADDED});
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---------------- data model ---------------- */
+let VENUES = [];
+function compose(){
+  const all = BASE.concat(ADDED);
+  VENUES = all.map(v=>{
+    const e = EDITS[v.id];
+    return e ? Object.assign({},v,e,{draft:false}) : v;
+  }).filter(v=>!v.hidden);
+}
+compose();
+const byCity = c => VENUES.filter(v=>v.city===c && v.status!=="closed")
+  .sort((a,b)=>b.cap-a.cap);
+const closedIn = c => VENUES.filter(v=>v.city===c && v.status==="closed");
+
+/* colour: intensity 1..5 -> light..dark within the city hue */
+function shade(cityId, intensity){
+  const c = CITIES[cityId];
+  const t = (Math.min(5,Math.max(1,intensity||3))-1)/4;
+  const l = c.lightLo + (c.lightHi-c.lightLo)*t;
+  const s = c.sat * (0.62 + 0.38*t);
+  return {h:c.hue, s:s, l:l, rim:c.rim};
+}
+const css = k => `hsl(${k.h} ${k.s.toFixed(1)}% ${k.l.toFixed(1)}%)`;
+const cssA = (k,a) => `hsl(${k.h} ${k.s.toFixed(1)}% ${k.l.toFixed(1)}% / ${a})`;
+
+/* ---------------- stage ---------------- */
+const cv = document.getElementById("stage");
+const ctx = cv.getContext("2d");
+const labelsEl = document.getElementById("labels");
+let W=0,H=0,DPR=1,SC=1;
+function resize(){
+  DPR = Math.min(2, devicePixelRatio||1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  cv.style.width = W+"px"; cv.style.height = H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  SC = Math.min(W,H)/720;
+  layout();
+}
+addEventListener("resize", resize);
+
+let bodies = [];
+let view = "cities";       // cities | city
+let activeCity = null;
+let activeVenue = null;
+let pan = {x:0,y:0,tx:0,ty:0};
+
+function mkBody(o){
+  return Object.assign({
+    x:W/2 + (Math.random()-.5)*60, y:H/2 + (Math.random()-.5)*60,
+    vx:0, vy:0, r:1, tr:40, tx:W/2, ty:H/2,
+    ph:Math.random()*Math.PI*2, spin:0.6+Math.random()*0.8,
+    alpha:0, ta:1, tether:null
+  }, o);
+}
+
+function layout(){
+  if(view==="cities") layoutCities();
+  else if(mode==="map" && hasGeo(activeCity)) layoutMap();
+  else layoutCity();
+  if(view==="city" && activeCity) applyFilters();
+}
+
+function layoutCities(){
+  const ids = Object.keys(CITIES);
+  const wide = W>820;
+  const R = Math.min(W,H)*(wide?0.27:0.255);
+  const cx = W/2, cy = H/2 + (wide?0:-8);
+  const keep = new Map(bodies.filter(b=>b.kind==="city").map(b=>[b.id,b]));
+  bodies = ids.map((id,i)=>{
+    const a = -Math.PI/2 + i/ids.length*Math.PI*2 + Math.PI/4;
+    const b = keep.get(id) || mkBody({kind:"city", id});
+    b.kind="city"; b.id=id;
+    b.tx = cx + Math.cos(a)*R * (wide?1.15:0.86);
+    b.ty = cy + Math.sin(a)*R * (wide?0.92:1.02);
+    b.tr = Math.min(W,H)*(wide?0.115:0.125);
+    b.col = shade(id, 3.4);
+    b.ta = 1; b.tether=null;
+    return b;
+  });
+  pan.tx=0; pan.ty=0;
+}
+
+function layoutCity(){
+  const c = activeCity;
+  const wide = W>820;
+  const panelW = (wide && activeVenue) ? Math.min(460, W*0.42) : 0;
+  const fieldW = W - panelW;
+  const cx = fieldW/2, cy = H*(wide?0.5:0.46);
+
+  const list = byCity(c).concat(closedIn(c));
+  const caps = list.map(v=>Math.log(Math.max(60,v.cap||300)));
+  const lo = Math.min(...caps), hi = Math.max(...caps);
+
+  const dens = Math.min(1.06, Math.sqrt(11 / Math.max(8, list.length)));
+  const rOf = v => {
+    const s = Math.log(Math.max(60,v.cap||300));
+    const t = hi>lo ? (s-lo)/(hi-lo) : .5;
+    return (32 + t*44) * SC * dens * (wide?1.04:1);
+  };
+
+  const core = bodies.find(b=>b.kind==="core") || mkBody({kind:"core", id:"core:"+c});
+  core.kind="core"; core.id="core:"+c;
+  core.tx=cx; core.ty=cy; core.tr = Math.max(46, Math.min(fieldW,H)*0.086);
+  core.col = shade(c, 3.6); core.ta=1; core.tether=null;
+
+  const keep = new Map(bodies.filter(b=>b.kind==="venue").map(b=>[b.id,b]));
+  const next = [core];
+
+  const GA = Math.PI*(3-Math.sqrt(5));
+  const inner = core.tr*1.25;
+  const grow = Math.min(1.34, 2 - dens);
+  const base = Math.min(fieldW,H)*(wide?0.30:0.325)*grow;
+  const rx = Math.max(170, Math.min(fieldW/2 - 90, inner + base*(wide?1.55:1.02)));
+  const ry = Math.max(150, Math.min(H/2 - (openNow?152:104), inner + base));
+
+  list.forEach((v,i)=>{
+    const tr = rOf(v);
+    const a  = i*GA - Math.PI/2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const rOut = 1/Math.hypot(ca/rx, sa/ry);
+    const rIn  = inner + tr + 14;
+    const rad  = rIn + Math.sqrt((i+0.72)/list.length) * Math.max(46, rOut - rIn);
+    const b = keep.get(v.id) || mkBody({kind:"venue", id:v.id,
+      x: core.x + ca*core.tr, y: core.y + sa*core.tr, r:1});
+    b.kind="venue"; b.id=v.id; b.v=v;
+    b.tx = cx + ca*rad;
+    b.ty = cy + sa*rad;
+    b.tr = tr;
+    b.col = shade(c, v.intensity);
+    b.closed = v.status==="closed";
+    b.unsure = v.status==="unsure";
+    b.draft = !!v.draft;
+    b.ta = b.closed ? .38 : 1;
+    b.tether = core;
+    next.push(b);
+  });
+
+  bodies.filter(b=>b.kind==="city").forEach(b=>{
+    if(b.id===c) return;
+    const dx=b.x-W/2, dy=b.y-H/2, d=Math.hypot(dx,dy)||1;
+    b.tx = W/2 + dx/d * Math.max(W,H)*1.15;
+    b.ty = H/2 + dy/d * Math.max(W,H)*1.15;
+    b.ta = 0; b.tr = b.tr*0.7; b.tether=null;
+    next.push(b);
+  });
+  bodies = next;
+}
+
+/* ---------------- map mode ---------------- */
+const GEO = RAW.geo || {};
+let mode = "cluster";                 // cluster | map
+const hasGeo = id => !!GEO[id] && VENUES.some(v=>v.city===id && v.lat!=null);
+
+let PROJ = null;                      // {ox,oy,k,lat0,lon0}
+function buildProjection(cityId, fieldW, fieldH){
+  const g = GEO[cityId];
+  const pts = VENUES.filter(v=>v.city===cityId && v.lat!=null).map(v=>[v.lat,v.lon])
+    .concat(g ? g.boundary : []);
+  const lats = pts.map(p=>p[0]), lons = pts.map(p=>p[1]);
+  const latMin=Math.min(...lats), latMax=Math.max(...lats);
+  const lonMin=Math.min(...lons), lonMax=Math.max(...lons);
+  const lat0=(latMin+latMax)/2, lon0=(lonMin+lonMax)/2;
+  const kx = Math.cos(lat0*Math.PI/180);            // equirectangular, corrected for latitude
+  const w = (lonMax-lonMin)*kx, h = (latMax-latMin);
+  const padX = fieldW*0.055 + 40, padY = fieldH*0.075 + (openNow?92:44);
+  const k = Math.min((fieldW-padX*2)/w, (fieldH-padY*2)/h);
+  PROJ = { k, kx, lat0, lon0, cx: fieldW/2, cy: fieldH/2 };
+}
+const projX = lon => PROJ.cx + (lon - PROJ.lon0)*PROJ.kx*PROJ.k;
+const projY = lat => PROJ.cy - (lat - PROJ.lat0)*PROJ.k;
+
+function layoutMap(){
+  const c = activeCity, wide = W>820;
+  const panelW = (wide && activeVenue) ? Math.min(460, W*0.42) : 0;
+  const fieldW = W - panelW;
+  buildProjection(c, fieldW, H);
+
+  const full   = byCity(c).concat(closedIn(c));
+  const list   = full.filter(v=>v.lat!=null);
+  const nomads = full.filter(v=>v.lat==null);
+  const core = bodies.find(b=>b.kind==="core");
+  if(core){ core.ta = 0; core.tether = null; }
+
+  const keep = new Map(bodies.filter(b=>b.kind==="venue").map(b=>[b.id,b]));
+  const next = core ? [core] : [];
+  const placed = [];
+
+  list.forEach(v=>{
+    const b = keep.get(v.id) || mkBody({kind:"venue", id:v.id, r:1});
+    b.kind="venue"; b.id=v.id; b.v=v;
+    b.nomad = false;
+    b.ax = projX(v.lon); b.ay = projY(v.lat);          // the true point, never moves
+    b.tr = Math.max(9, rOfMap(v, full)) ;
+    b.col = shade(c, v.intensity);
+    b.closed = v.status==="closed";
+    b.draft = !!v.draft;
+    b.ta = b.closed ? .38 : 1;
+    b.tether = null;
+    placed.push(b);
+    next.push(b);
+  });
+
+  for(const b of placed){ b.mx = b.ax; b.my = b.ay; }
+  const MAX_LEAD = 74 * SC;                 // a bubble may never lie further than this from the truth
+  for(let iter=0; iter<120; iter++){
+    let moved = false;
+    for(let i=0;i<placed.length;i++) for(let j=i+1;j<placed.length;j++){
+      const a=placed[i], b=placed[j];
+      let dx=b.mx-a.mx, dy=b.my-a.my, d=Math.hypot(dx,dy);
+      if(d<0.001){ dx=Math.random()-.5; dy=Math.random()-.5; d=1; }
+      const min=(a.tr+b.tr)*1.15 + 9;
+      if(d<min){
+        const push=(min-d)*0.35, ux=dx/d, uy=dy/d;
+        a.mx-=ux*push; a.my-=uy*push; b.mx+=ux*push; b.my+=uy*push;
+        moved = true;
+      }
+    }
+    for(const b of placed){
+      b.mx += (b.ax-b.mx)*0.055; b.my += (b.ay-b.my)*0.055;  // pull home
+      const lx=b.mx-b.ax, ly=b.my-b.ay, l=Math.hypot(lx,ly);
+      if(l>MAX_LEAD){ b.mx = b.ax + lx/l*MAX_LEAD; b.my = b.ay + ly/l*MAX_LEAD; }
+    }
+    if(!moved) break;
+  }
+  for(const b of placed){ b.tx = b.mx + pan.x; b.ty = b.my + pan.y; b.lead = Math.hypot(b.mx-b.ax, b.my-b.ay); }
+
+  nomads.forEach((v,i)=>{
+    const b = keep.get(v.id) || mkBody({kind:"venue", id:v.id, r:1});
+    b.kind="venue"; b.id=v.id; b.v=v;
+    b.ax = null; b.ay = null; b.lead = 0; b.nomad = true;
+    b.tr = Math.max(9, rOfMap(v, full));
+    b.col = shade(c, v.intensity);
+    b.closed = v.status==="closed";
+    b.draft = !!v.draft;
+    b.ta = b.closed ? .38 : 1;
+    b.tether = null;
+    b.tx = 46 + i*84 + pan.x;
+    b.ty = H - 150 + pan.y;
+    next.push(b);
+  });
+
+  bodies.filter(b=>b.kind==="city").forEach(b=>{ b.ta=0; b.tether=null; next.push(b); });
+  bodies = next;
+}
+function rOfMap(v, list){
+  const caps = list.map(x=>Math.log(Math.max(60,x.cap||300)));
+  const lo=Math.min(...caps), hi=Math.max(...caps);
+  const s=Math.log(Math.max(60,v.cap||300));
+  const t = hi>lo ? (s-lo)/(hi-lo) : .5;
+  return (7 + t*12) * SC * (W>820?1.0:0.9);
+}
+
+function paintMapGround(t){
+  const g = GEO[activeCity]; if(!g || !PROJ) return;
+  const k = shade(activeCity, 3);
+  ctx.save();
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+
+  ctx.beginPath();
+  g.water.forEach((p,i)=>{ const x=projX(p[1])+pan.x, y=projY(p[0])+pan.y; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.lineWidth = Math.max(2.5, 7*SC);
+  ctx.strokeStyle = `hsl(${k.h} ${Math.min(60,k.s*0.5)}% ${k.rim?26:22}% / .55)`;
+  ctx.stroke();
+
+  ctx.beginPath();
+  g.boundary.forEach((p,i)=>{ const x=projX(p[1])+pan.x, y=projY(p[0])+pan.y; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.closePath();
+  ctx.fillStyle = `hsl(${k.h} ${Math.min(50,k.s*0.4)}% ${k.rim?10:9}% / .34)`;
+  ctx.fill();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = `hsl(${k.h} ${Math.min(70,k.s*0.6)}% ${k.rim?54:46}% / .40)`;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function paintLeaders(){
+  ctx.save();
+  for(const b of bodies){
+    if(b.kind!=="venue" || b.alpha<0.05 || b.ax==null || !(b.lead>2)) continue;
+    if(openNow && b.ost==="closed") continue;
+    const ax=b.ax+pan.x, ay=b.ay+pan.y;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y); ctx.lineTo(ax, ay);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = cssA(b.col, 0.42*b.alpha);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(ax, ay, 2.1, 0, 7);
+    ctx.fillStyle = cssA(b.col, 0.85*b.alpha);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------------- filters: intensity, open now, time travel ---------------- */
+let openNow = false;
+let timeAt  = null;                              // {day, mins} — null means right now
+let levels  = new Set([1,2,3,4,5]);              // which intensities are showing
+const DRAIN_OVER = 360;                          // "full" means six hours or more left
+
+function realClock(tz){
+  const p = new Intl.DateTimeFormat("en-GB",
+    { timeZone: tz, weekday:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23" })
+    .formatToParts(new Date());
+  const g = t => p.find(x=>x.type===t).value;
+  return { day: {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[g("weekday")],
+           mins: (+g("hour"))*60 + (+g("minute")) };
+}
+function cityClock(tz){ return timeAt || realClock(tz); }
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const hhmm = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+
+function venueState(v, clock){
+  if(v.status === "closed") return { state:"gone" };
+  if(!v.open) return { state:"unknown" };
+  for(let back=0; back<=3; back++){
+    const d = (clock.day - back + 7) % 7;
+    const s = v.open[d]; if(!s) continue;
+    const elapsed = back*1440 + clock.mins;
+    if(elapsed >= s[0] && elapsed < s[1]) return { state:"open", left: s[1]-elapsed };
+  }
+  return { state:"closed" };
+}
+const fmtLeft = m => m>=120 ? Math.round(m/60)+"h left"
+                 : m>60    ? "1h "+(m-60)+"m left"
+                 : m===60  ? "1h left"
+                 : m+"m left";
+
+function applyFilters(){
+  if(!activeCity) return;
+  const clock = cityClock(CITIES[activeCity].tz);
+  let open=0, closing=0, unknown=0, shut=0, hidden=0;
+  for(const b of bodies){
+    if(b.kind!=="venue" || !b.v) continue;
+    const st = venueState(b.v, clock);
+    b.ost = st.state; b.oleft = st.left;
+    b.fill = null; b.closing = false;
+
+    b.filtered = !levels.has(Math.min(5, Math.max(1, b.v.intensity||3)));
+    if(b.filtered){ b.ta = 0; hidden++; continue; }
+
+    if(!openNow){ b.ta = b.closed ? .38 : 1; continue; }
+    if(st.state==="open"){
+      b.fill = Math.max(0.07, Math.min(1, st.left/DRAIN_OVER));
+      b.closing = st.left <= 60;
+      b.ta = 1; open++; if(b.closing) closing++;
+    } else if(st.state==="unknown"){
+      b.ta = 1; unknown++;                 // full brightness — dimming read as "closed-ish"
+    } else {
+      b.ta = 0; shut++;                    // gone
+    }
+  }
+  const btn = document.getElementById("btnOpen");
+  if(openNow){
+    btn.classList.toggle("has-open", open>0);
+    hintEl.textContent = open+" open"+(closing?" ("+closing+" closing soon)":"")
+      + " · " + unknown + " check listings · " + shut + " shut"
+      + (hidden ? " · " + hidden + " filtered out" : "");
+    hintEl.style.opacity = "";
+  }else{
+    const any = VENUES.some(v=>v.city===activeCity && venueState(v,clock).state==="open");
+    btn.classList.toggle("has-open", any);
+    if(hidden){ hintEl.textContent = hidden+" filtered out · tap the scale to change"; }
+  }
+  syncRamp();
+}
+
+function paintDrain(b, t, hs){
+  if(!openNow) return;
+
+  if(b.ost === "unknown"){                       // "check listings" — full brightness, marked
+    const R = b.r*hs;
+    ctx.save();
+    ctx.setLineDash([1, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `hsl(${b.col.h} 30% 62% / ${0.5*b.alpha})`;
+    ctx.beginPath(); ctx.arc(b.x, b.y, R+5, 0, 7); ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if(b.ost !== "open" || b.fill == null) return;
+
+  const k = b.col, R = b.r*hs, top = b.y - R, h = R*2, y = top + h*(1-b.fill);
+
+  ctx.save();
+  blob(b, t, hs); ctx.clip();
+  ctx.globalCompositeOperation = "lighter";
+  const g = ctx.createLinearGradient(0, y, 0, top + h);
+  g.addColorStop(0, `hsl(${k.h} ${Math.min(100,k.s+6)}% ${Math.min(74,k.l+20)}% / .52)`);
+  g.addColorStop(1, `hsl(${k.h} ${k.s}% ${Math.min(60,k.l+8)}% / .18)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(b.x-R-2, y, R*2+4, h*b.fill + 2);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.beginPath(); ctx.moveTo(b.x-R-2, y); ctx.lineTo(b.x+R+2, y);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = `hsl(${k.h} ${Math.min(100,k.s+10)}% ${Math.min(88,k.l+38)}% / .9)`;
+  ctx.stroke();
+  ctx.restore();
+
+}
+
+/* ---------------- physics ---------------- */
+function step(dt){
+  const K = 0.052, D = 0.855;
+  for(const b of bodies){
+    b.vx += (b.tx + (b.kind==="city"?0:pan.x) - b.x)*K;
+    b.vy += (b.ty + (b.kind==="city"?0:pan.y) - b.y)*K;
+    b.vx *= D; b.vy *= D;
+    b.x += b.vx; b.y += b.vy;
+    b.r += (b.tr - b.r)*0.13;
+    b.alpha += (b.ta - b.alpha)*0.10;
+    b.hov = (b.hov||0) + ((hoverId===b.id?1:0) - (b.hov||0))*0.18;
+  }
+  if(mode==="map" && view==="city") { pan.x += (pan.tx-pan.x)*0.16; pan.y += (pan.ty-pan.y)*0.16; return; }
+  for(let i=0;i<bodies.length;i++){
+    const a=bodies[i]; if(a.kind==="city") continue;
+    for(let j=i+1;j<bodies.length;j++){
+      const b=bodies[j]; if(b.kind==="city") continue;
+      const dx=b.x-a.x, dy=b.y-a.y;
+      let d=Math.hypot(dx,dy); if(d<0.01) d=0.01;
+      const coreish = a.kind==="core" || b.kind==="core";
+      const min = coreish ? (a.r+b.r+22) : (a.r+b.r)*1.32;
+      if(d<min){
+        const push=(min-d)/min*(coreish?2.6:1.9);
+        const ux=dx/d, uy=dy/d;
+        const ma = a.kind==="core"?0.02:1, mb = b.kind==="core"?0.02:1;
+        a.vx-=ux*push*ma; a.vy-=uy*push*ma;
+        b.vx+=ux*push*mb; b.vy+=uy*push*mb;
+      }
+    }
+  }
+  pan.x += (pan.tx-pan.x)*0.16; pan.y += (pan.ty-pan.y)*0.16;
+}
+
+/* ---------------- render ---------------- */
+function blob(b,t,scale){
+  const N=44, R=b.r*(scale||1);
+  const w = REDUCED ? ()=>1 : a =>
+    1 + 0.052*Math.sin(a*3 + t*0.00085*b.spin + b.ph)
+      + 0.036*Math.sin(a*5 - t*0.00121*b.spin + b.ph*1.7)
+      + 0.026*Math.sin(a*2 + t*0.00062 + b.ph*0.6);
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){
+    const a=i/N*Math.PI*2, rr=R*w(a);
+    const x=b.x+Math.cos(a)*rr, y=b.y+Math.sin(a)*rr;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  }
+  ctx.closePath();
+}
+
+function tentacle(from,to,t,col,alpha){
+  const dx=to.x-from.x, dy=to.y-from.y, d=Math.hypot(dx,dy)||1;
+  const ux=dx/d, uy=dy/d, px=-uy, py=ux;
+  const sway = REDUCED?0:Math.sin(t*0.0011 + to.ph*3)*d*0.10;
+  const cx=(from.x+to.x)/2 + px*sway, cy=(from.y+to.y)/2 + py*sway;
+  const M=14, w0=Math.min(from.r*0.5, to.r*0.62);
+  const L=[],Rr=[];
+  for(let i=0;i<=M;i++){
+    const s=i/M, is=1-s;
+    const x=is*is*from.x + 2*is*s*cx + s*s*to.x;
+    const y=is*is*from.y + 2*is*s*cy + s*s*to.y;
+    const tx=2*is*(cx-from.x)+2*s*(to.x-cx), ty=2*is*(cy-from.y)+2*s*(to.y-cy);
+    const tl=Math.hypot(tx,ty)||1;
+    const nx=-ty/tl, ny=tx/tl;
+    const w=w0*(1-s*0.82)*(0.55+0.45*Math.sin(s*Math.PI));
+    L.push([x+nx*w,y+ny*w]); Rr.push([x-nx*w,y-ny*w]);
+  }
+  ctx.beginPath();
+  ctx.moveTo(L[0][0],L[0][1]);
+  for(let i=1;i<=M;i++) ctx.lineTo(L[i][0],L[i][1]);
+  for(let i=M;i>=0;i--) ctx.lineTo(Rr[i][0],Rr[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = cssA(col, 0.22*alpha);
+  ctx.fill();
+}
+
+function paintBody(b,t){
+  if(b.alpha<0.01 || b.r<0.5) return;
+  const k = b.col, A = b.alpha, hs = 1 + 0.055*(b.hov||0);
+
+  const shut = openNow && b.ost==="closed";
+  const lit  = openNow && b.ost==="open";
+
+  if(!shut){
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const gr = b.r*hs*(mode==="map"&&view==="city"?1.9:2.9)*(lit?1.25:1);
+  const g = ctx.createRadialGradient(b.x,b.y,b.r*0.3,b.x,b.y,gr);
+  const gl = Math.min(72, k.l+26);
+  g.addColorStop(0, `hsl(${k.h} ${k.s}% ${gl}% / ${((mode==="map"&&view==="city"?0.22:0.36)+(lit?0.26:0)+0.30*(b.hov||0))*A})`);
+  g.addColorStop(0.45, `hsl(${k.h} ${k.s}% ${gl}% / ${0.09*A})`);
+  g.addColorStop(1, `hsl(${k.h} ${k.s}% ${gl}% / 0)`);
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,gr,0,7); ctx.fill();
+  ctx.restore();
+  }
+
+  ctx.save();
+  blob(b,t,hs);
+  const off = b.r*hs*0.34;
+  const f = ctx.createRadialGradient(b.x-off, b.y-off, b.r*hs*0.08, b.x, b.y, b.r*hs*1.22);
+  f.addColorStop(0, `hsl(${k.h} ${Math.min(100,k.s*1.05)}% ${Math.min(90,k.l+25)}% / ${A})`);
+  f.addColorStop(0.55, `hsl(${k.h} ${k.s}% ${k.l}% / ${A})`);
+  f.addColorStop(1, `hsl(${k.h} ${k.s*0.9}% ${Math.max(3,k.l-13)}% / ${A})`);
+  ctx.fillStyle=f; ctx.fill();
+
+  ctx.lineWidth = Math.max(1, b.r*hs*0.035) * (1 + 0.6*(b.hov||0));
+  ctx.strokeStyle = k.rim
+    ? `hsl(205 26% 88% / ${(0.60+0.35*(b.hov||0))*A})`
+    : `hsl(${k.h} ${Math.min(100,k.s+8)}% ${Math.min(92,k.l+34+10*(b.hov||0))}% / ${(0.42+0.45*(b.hov||0))*A})`;
+  ctx.stroke();
+  ctx.restore();
+
+  paintDrain(b, t, hs);
+
+  if(b.draft && !b.closed && !shut){
+    ctx.save();
+    ctx.setLineDash([2, 5]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `hsl(45 60% 62% / ${0.34*A})`;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r*hs+7,0,7); ctx.stroke();
+    ctx.restore();
+  }
+  if(b.closed){
+    ctx.save();
+    ctx.setLineDash([1, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `hsl(0 0% 60% / ${0.30*A})`;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r*hs+6,0,7); ctx.stroke();
+    ctx.restore();
+  }
+  if(activeVenue===b.id){
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = `hsl(0 0% 100% / ${0.85*A})`;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r*hs+11,0,7); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function paintCore(b,t){
+  if(b.alpha<0.01) return;
+  const k=b.col, A=b.alpha, R=b.r*(1+0.04*(b.hov||0));
+  ctx.save();
+  const f=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,R);
+  f.addColorStop(0, cssA(k,0.15*A)); f.addColorStop(1, cssA(k,0.02*A));
+  ctx.beginPath(); ctx.arc(b.x,b.y,R,0,7); ctx.fillStyle=f; ctx.fill();
+  ctx.lineWidth=1.25*(1+0.5*(b.hov||0));
+  ctx.strokeStyle=`hsl(${k.h} ${Math.min(90,k.s+10)}% ${k.rim?80:68}% / ${(0.52+0.30*(b.hov||0))*A})`;
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(b.x,b.y,R*0.80,0,7);
+  ctx.setLineDash([1.5, 7]); ctx.lineDashOffset = REDUCED?0:-t*0.006;
+  ctx.lineWidth=1;
+  ctx.strokeStyle=`hsl(${k.h} ${Math.min(80,k.s)}% ${k.rim?72:64}% / ${0.34*A})`;
+  ctx.stroke();
+  ctx.restore();
+}
+
+let hoverId=null, last=0;
+function frame(t){
+  requestAnimationFrame(frame);
+  const dt = Math.min(40, t-last); last=t;
+  step(dt);
+
+  ctx.clearRect(0,0,W,H);
+  const bg = ctx.createRadialGradient(W/2,H*0.42,0,W/2,H*0.42,Math.max(W,H)*0.75);
+  bg.addColorStop(0,"#0a0a0d"); bg.addColorStop(1,"#050506");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  const mapping = mode==="map" && view==="city" && hasGeo(activeCity);
+  if(mapping){ paintMapGround(t); paintLeaders(); }
+
+  const core = bodies.find(b=>b.kind==="core");
+  if(core && !mapping) for(const b of bodies){
+    if(!b.tether || b.alpha<=0.02) continue;
+    const dx=b.x-core.x, dy=b.y-core.y, d=Math.hypot(dx,dy)||1;
+    const mouth={ x:core.x+dx/d*core.r*0.94, y:core.y+dy/d*core.r*0.94, r:core.r*0.42, ph:core.ph };
+    if(openNow && b.ost==="closed") continue;
+    tentacle(mouth,b,t,b.col,b.alpha*(1+0.9*(b.hov||0)));
+  }
+
+  for(const b of bodies) if(b.kind==="city") paintBody(b,t);
+  if(core && !mapping) paintCore(core,t);
+  const vs = bodies.filter(b=>b.kind==="venue")
+    .sort((p,q)=> ((p.hov||0)-(q.hov||0)) || (q.r-p.r));
+  for(const b of vs) paintBody(b,t);
+
+  positionLabels();
+}
+
+/* ---------------- labels ---------------- */
+const lmap = new Map();
+function syncLabels(){
+  const want = new Set();
+  for(const b of bodies){
+    if(b.kind==="city" && view==="city") continue;
+    if(b.kind==="core" && mode==="map") continue;
+    want.add(b.id);
+    if(lmap.has(b.id)) continue;
+    const el = document.createElement("div");
+    if(b.kind==="core"){
+      el.className="lbl lbl-core";
+      el.innerHTML = `<div class="n"></div><div class="c"></div>`;
+      el.querySelector(".n").textContent = CITIES[activeCity].name;
+      el.querySelector(".c").textContent = byCity(activeCity).length + " venues";
+    }else if(b.kind==="city"){
+      el.className="lbl lbl-city";
+      el.innerHTML = `<div class="n"></div><div class="c"></div>`;
+      el.querySelector(".n").textContent = CITIES[b.id].name;
+      const f = activeFestival(b.id);
+      if(f){
+        const m = document.createElement("span");
+        m.className = "fest"; m.textContent = f.short;
+        el.querySelector(".n").before(m);
+        el.querySelector(".c").textContent =
+          parseDay(f.from).getUTCDate() + "–" + parseDay(f.to).getUTCDate() + " " +
+          MONTH[parseDay(f.to).getUTCMonth()] + " · " + byCity(b.id).length + " venues";
+      } else {
+        el.querySelector(".c").textContent = CITIES[b.id].colourName + " · " + byCity(b.id).length + " venues";
+      }
+    }else{
+      el.className="lbl lbl-ven"+(b.draft?" is-draft":"");
+      el.innerHTML = `<div class="n"></div><div class="a"></div>`;
+      el.querySelector(".n").textContent = b.v.name;
+      el.querySelector(".a").textContent = b.closed ? "closed" : (b.v.area||"");
+    }
+    labelsEl.appendChild(el); lmap.set(b.id, el);
+    el._w = el.offsetWidth; el._h = el.offsetHeight; el._vis = 0;   // measured once, never per frame
+  }
+  for(const [id,el] of lmap) if(!want.has(id)){ el.remove(); lmap.delete(id); }
+}
+
+const rectsHit = (a,b) => !(a.r < b.l || a.l > b.r || a.bt < b.t || a.t > b.bt);
+function rectHitsCircle(r, cx, cy, rad){
+  const nx = Math.max(r.l, Math.min(cx, r.r));
+  const ny = Math.max(r.t, Math.min(cy, r.bt));
+  return Math.hypot(cx-nx, cy-ny) < rad;
+}
+
+function positionLabels(){
+  const items = [];
+  for(const b of bodies){
+    const el = lmap.get(b.id); if(!el) continue;
+    const a = b.alpha;
+    if(a < 0.03){ el.style.transform="translate3d(-9999px,0,0)"; el.style.opacity=0; continue; }
+    const R = b.r * (1 + 0.055*(b.hov||0));
+    if(b.kind === "core"){                       // sits inside the ring, always visible
+      el.style.transform = `translate3d(${b.x|0}px,${b.y|0}px,0) translate(-50%,-50%)`;
+      el.style.opacity = a;
+      continue;
+    }
+    const w = el._w||90, hh = el._h||18;
+    const pad = b.kind==="city" ? 18 : 11;
+    items.push({ b, el, R, a, w, h:hh,
+      below: b.y + R + pad,
+      above: b.y - R - pad - hh });
+  }
+
+  const rank = b => openNow ? (b.ost==="open" ? 2 : b.ost==="unknown" ? 1 : 0) : 1;
+  items.sort((p,q)=> ((q.b.hov||0)-(p.b.hov||0)) || (rank(q.b)-rank(p.b)) || (q.R-p.R));
+
+  const taken = [];
+  const fits = (it, y) => {
+    const r = { l: it.b.x - it.w/2, r: it.b.x + it.w/2, t: y, bt: y + it.h };
+    if(r.t < 2 || r.bt > H - 2) return null;
+    for(const t of taken) if(rectsHit(r, t)) return null;
+    for(const o of items){
+      if(o === it) continue;
+      const higher = (o.b.hov||0) > (it.b.hov||0) || (o.R > it.R && (o.b.hov||0) >= (it.b.hov||0));
+      if(higher && rectHitsCircle(r, o.b.x, o.b.y, o.R)) return null;
+    }
+    return r;
+  };
+
+  for(const it of items){
+    let rect = null;
+    if(!(it.b.filtered) && !(openNow && it.b.ost==="closed")){
+      rect = fits(it, it.below) || fits(it, it.above);   // fall back to sitting above
+    }
+    if(rect) taken.push(rect);
+    const y = rect ? rect.t : it.below;
+    it.el.style.transform = `translate3d(${it.b.x|0}px,${y|0}px,0) translate(-50%,0)`;
+    el_ease(it.el, rect ? 1 : 0);
+    it.el.style.opacity = it.el._vis * (it.b.closed?0.45:1) * it.a;
+    it.el.style.zIndex = (it.b.hov||0) > 0.4 ? 3 : 1;
+    it.el.classList.toggle("is-hot", (it.b.hov||0) > 0.4);
+  }
+}
+
+function el_ease(el, target){
+  if(el._vis === undefined) el._vis = target;
+  el._vis += (target - el._vis) * 0.22;
+}
+
+/* ---------------- interaction ---------------- */
+function hit(px,py){
+  for(let i=bodies.length-1;i>=0;i--){
+    const b=bodies[i];
+    if(b.alpha<0.35) continue;
+    if(b.filtered) continue;                       // filtered out: not a target
+    if(openNow && b.ost==="closed") continue;      // shut: not a target
+    if(view==="cities" && b.kind!=="city") continue;
+    if(view==="city" && b.kind!=="venue" && b.kind!=="core") continue;
+    if(Math.hypot(px-b.x,py-b.y) <= b.r+10) return b;
+  }
+  return null;
+}
+let down=null, moved=0, panning=false;
+cv.addEventListener("pointerdown", e=>{
+  down={x:e.clientX,y:e.clientY,px:pan.tx,py:pan.ty}; moved=0; panning=false;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e=>{
+  if(!down){
+    const b=hit(e.clientX,e.clientY);
+    const id=b?b.id:null;
+    if(id!==hoverId){ hoverId=id; cv.style.cursor = id?"pointer":"grab"; }
+    return;
+  }
+  const dx=e.clientX-down.x, dy=e.clientY-down.y;
+  moved=Math.max(moved,Math.hypot(dx,dy));
+  if(view==="city" && moved>10){
+    panning=true; cv.classList.add("grabbing");
+    pan.tx = down.px+dx; pan.ty = down.py+dy;
+  }
+});
+cv.addEventListener("pointerup", e=>{
+  cv.classList.remove("grabbing");
+  if(down && moved<9){
+    const b=hit(e.clientX,e.clientY);
+    if(b && b.kind==="city") openCity(b.id);
+    else if(b && b.kind==="venue") openVenue(b.id);
+    else if(b && b.kind==="core") openCityInfo();
+    else closePanel();
+  }
+  down=null;
+});
+cv.addEventListener("pointercancel", ()=>{ down=null; cv.classList.remove("grabbing"); });
+cv.addEventListener("pointerleave", ()=>{ hoverId=null; });
+addEventListener("keydown", e=>{
+  if(e.key==="Escape"){
+    const pg = document.getElementById("prog");
+    if(pg.classList.contains("on")){ pg.classList.remove("on"); pg.setAttribute("aria-hidden","true"); return; }
+    if(panel.classList.contains("on")) closePanel(); else if(view==="city") goHome(); }
+});
+
+/* ---------------- views ---------------- */
+const backEl=document.getElementById("back"), hintEl=document.getElementById("hint");
+const legendEl=document.getElementById("legend"), toolsEl=document.getElementById("tools");
+
+function setCityVars(id){
+  const r = document.documentElement;
+  if(!id){ r.style.setProperty("--city","#8a8a95"); r.style.setProperty("--city-soft","#8a8a95"); return; }
+  const c=CITIES[id];
+  r.style.setProperty("--city", `hsl(${c.hue} ${Math.min(90,c.sat)}% ${c.rim?70:58}%)`);
+  r.style.setProperty("--city-soft", `hsl(${c.hue} ${Math.min(70,c.sat*0.7)}% ${c.rim?66:64}%)`);
+}
+
+function openCity(id){
+  activeCity=id; view="city"; activeVenue=null; hoverId=null;
+
+  mode    = hasGeo(id) ? "map" : "cluster";
+  openNow = false;
+  timeAt  = null;
+  levels  = new Set([1,2,3,4,5]);
+  document.body.classList.toggle("mapmode", mode==="map");
+
+  setCityVars(id);
+  layout(); syncLabels();
+
+  backEl.classList.add("on"); legendEl.classList.add("on"); toolsEl.classList.add("on");
+  hintEl.textContent = mode==="map"
+    ? "Lines point to the true address · drag to move"
+    : "Tap a venue · drag to move the cluster";
+  hintEl.style.opacity = "";
+  buildRamp(id);
+
+  document.getElementById("timebar").classList.remove("on");
+  document.getElementById("btnOpen").setAttribute("aria-pressed","false");
+  btnCluster.setAttribute("aria-pressed", String(mode==="cluster"));
+  btnMap.setAttribute("aria-pressed", String(mode==="map"));
+  btnMap.disabled = !hasGeo(id);
+  btnMap.title = hasGeo(id) ? "" : "No coordinates for this city yet";
+  const fest = activeFestival(id);
+  btnProg.hidden = !fest;
+  if(fest) btnProg.textContent = fest.short + " programme";
+
+  closePanel(); tick(); syncURL();
+}
+function goHome(){
+  view="cities"; activeCity=null; activeVenue=null; hoverId=null;
+  setCityVars(null);
+  layout(); syncLabels();
+  backEl.classList.remove("on"); legendEl.classList.remove("on"); toolsEl.classList.remove("on");
+  hintEl.textContent="Tap a city"; hintEl.style.opacity="";
+  closePanel(); tick();
+  history.replaceState(null,"","#");
+}
+backEl.onclick=goHome;
+
+/* ---------------- intensity scale as a filter ---------------- */
+function buildRamp(id){
+  const r = document.getElementById("ramp"); r.innerHTML = "";
+  for(let i=1;i<=5;i++){
+    const s = shade(id,i);
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.lv = i;
+    b.title = INTENSITY_WORD[i];
+    b.setAttribute("aria-label", INTENSITY_WORD[i]);
+    b.style.background = css(s);
+    if(s.rim) b.style.boxShadow = "inset 0 0 0 1px hsl(205 26% 80% / .55)";
+    b.onclick = () => {
+      if(levels.has(i)){ if(levels.size>1) levels.delete(i); }
+      else levels.add(i);
+      applyFilters(); syncLabels(); syncURL();
+    };
+    r.appendChild(b);
+  }
+  syncRamp();
+}
+function syncRamp(){
+  document.querySelectorAll("#ramp button").forEach(b=>{
+    b.setAttribute("aria-pressed", String(levels.has(+b.dataset.lv)));
+  });
+  document.getElementById("legend").classList.toggle("filtered", levels.size<5);
+}
+
+/* ---------------- time travel ---------------- */
+function buildTimebar(){
+  const wrap = document.getElementById("tdays"); wrap.innerHTML = "";
+  const now = realClock(CITIES[activeCity].tz);
+  for(let i=0;i<7;i++){
+    const d = (now.day + i) % 7;
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.day = d;
+    b.textContent = i===0 ? "Today" : i===1 ? "Tomorrow" : DAYS[d];
+    b.onclick = () => {
+      const hour = +document.getElementById("thour").value;
+      timeAt = { day: d, mins: hour*60 };
+      syncTimebar(); applyFilters(); syncLabels(); tick(); syncURL();
+    };
+    wrap.appendChild(b);
+  }
+  syncTimebar();
+}
+function syncTimebar(){
+  const now = realClock(CITIES[activeCity].tz);
+  const cur = timeAt || now;
+  document.querySelectorAll("#tdays button").forEach(b=>
+    b.setAttribute("aria-pressed", String(!!timeAt && +b.dataset.day===cur.day)));
+  const h = document.getElementById("thour");
+  if(document.activeElement !== h) h.value = Math.floor(cur.mins/60);
+  document.getElementById("tnow").setAttribute("aria-pressed", String(!timeAt));
+  document.getElementById("tread").textContent =
+    timeAt ? DAYS[cur.day] + " " + hhmm(Math.floor(cur.mins/60)*60) : "now";
+  document.getElementById("timebar").classList.toggle("travelling", !!timeAt);
+}
+
+/* ---------------- panel ---------------- */
+const panel=document.getElementById("panel"), pscroll=document.getElementById("pscroll");
+document.getElementById("pclose").onclick=()=>closePanel();
+function closePanel(){
+  const had = activeVenue;
+  activeVenue = null;
+  panel.classList.remove("on"); panel.setAttribute("aria-hidden","true");
+  if(had && view==="city") layout();
+  if(activeCity) syncURL();
+}
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const INTENSITY_WORD = ["","commercial","crossover","balanced","niche","deep underground"];
+
+function openCityInfo(){
+  const c = CITIES[activeCity];
+  const open = byCity(activeCity), gone = closedIn(activeCity);
+  const dist = [1,2,3,4,5].map(i => open.filter(v=>(v.intensity||3)===i).length);
+  const peak = Math.max(1, ...dist);
+  activeVenue = null;
+
+  pscroll.innerHTML = `
+    <div class="p-eyebrow">City · ${esc(c.colourName)}</div>
+    <h1 class="p-name">${esc(c.name)}</h1>
+    ${c.blurb ? `<p class="p-line">${esc(c.blurb)}</p>` : ""}
+
+    <div class="p-h">How this city sits</div>
+    <div class="dist">
+      ${dist.map((n,i)=>{
+        const s = shade(activeCity, i+1);
+        return `<div class="dcol">
+          <div class="dbar" style="height:${Math.round(10 + (n/peak)*64)}px;background:${css(s)}${s.rim?";box-shadow:inset 0 0 0 1px hsl(205 26% 80% / .55)":""}"></div>
+          <div class="dn">${n}</div>
+          <div class="dk">${i+1}</div>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="dlegend"><span>commercial</span><span>underground</span></div>
+
+    <dl class="p-facts">
+      <div><dt>Venues</dt><dd>${open.length}</dd></div>
+      <div><dt>Local time</dt><dd id="ci-clock">—</dd></div>
+      <div><dt>Colour</dt><dd style="text-transform:capitalize">${esc(c.colourName)}</dd></div>
+    </dl>
+
+    ${gone.length ? `<div class="p-h">Gone</div>
+      <ul class="nights">${gone.map(v=>`<li>${esc(v.name)}${v.area?" — "+esc(v.area):""}</li>`).join("")}</ul>` : ""}
+
+    <div class="erow" style="margin-top:26px">
+      <button class="btn-ghost" id="ci-back">← All cities</button>
+    </div>`;
+
+  const cl = document.getElementById("ci-clock");
+  if(cl) cl.textContent = new Intl.DateTimeFormat("en-GB",
+    {timeZone:c.tz, hour:"2-digit", minute:"2-digit", hour12:false}).format(new Date());
+  document.getElementById("ci-back").onclick = goHome;
+
+  panel.classList.add("on"); panel.setAttribute("aria-hidden","false");
+  pscroll.scrollTop = 0;
+  hintEl.style.opacity = "0";
+}
+
+function openVenue(id){
+  const v = VENUES.find(x=>x.id===id); if(!v) return;
+  activeVenue=id;
+  const k = shade(v.city, v.intensity);
+  const bars = [1,2,3,4,5].map(i=>{
+    const s=shade(v.city,i);
+    return `<i style="background:${i<=v.intensity?css(s):"#1c1c22"}${s.rim&&i<=v.intensity?";box-shadow:inset 0 0 0 1px hsl(205 26% 80% / .5)":""}"></i>`;
+  }).join("");
+
+  pscroll.innerHTML = `
+    <div class="p-eyebrow">${esc(CITIES[v.city].name)}${v.area?" — "+esc(v.area):""}</div>
+    <h1 class="p-name">${esc(v.name)}</h1>
+    ${v.line?`<p class="p-line">${esc(v.line)}</p>`:""}
+
+    <div class="p-meter"><span class="bars">${bars}</span>
+      <span class="cap">${INTENSITY_WORD[Math.min(5,Math.max(1,v.intensity||3))]} · ${v.intensity||"?"}/5</span></div>
+
+    ${(()=>{
+      const st = venueState(v, cityClock(CITIES[v.city].tz));
+      if(st.state==="gone") return "";
+      const hot = st.state==="open" && st.left<=60;
+      const m = {
+        open:    ["Open now",       "hsl(140 60% 58%)", st.left!=null?fmtLeft(st.left):""],
+        closed:  ["Closed now",     "var(--ink-faint)", "by its usual hours"],
+        unknown: ["Check listings", "var(--warn)",      "opens for events, not on a weekly rota"]
+      }[st.state];
+      const col = hot ? "hsl(38 92% 62%)" : m[1];
+      return `<div class="nowbar"><span class="dot" style="background:${col}"></span>
+        <b style="color:${col}">${hot ? "Closing soon" : m[0]}</b>
+        <em>${esc(hot ? fmtLeft(st.left) : m[2])}</em></div>`;
+    })()}
+    <dl class="p-facts">
+      <div><dt>Capacity</dt><dd>${v.cap?Number(v.cap).toLocaleString():"—"}</dd></div>
+      <div><dt>Hours</dt><dd style="font-size:12px">${esc(v.hours||"—")}</dd></div>
+      <div><dt>Status</dt><dd style="text-transform:capitalize">${esc(v.status||"open")}</dd></div>
+    </dl>
+
+    ${v.status==="closed"?`<div class="flagbar"><span class="k" style="border-color:#777"></span><p>Closed. Kept here for the record.</p></div>`:""}
+    ${v.status==="unsure"?`<div class="flagbar"><span class="k"></span><p>Status unconfirmed — check before you build a night around it.</p></div>`:""}
+    ${v.draft?`<div class="flagbar"><span class="k"></span><p>Placeholder text and intensity. Yours to overwrite — hit Edit below.</p></div>`:""}
+
+    ${v.note?`<div class="p-h">The room</div><p class="p-body">${esc(v.note)}</p>`:""}
+
+    ${(v.rooms&&v.rooms.length)?`<div class="p-h">Rooms — each its own vibe</div>
+      <div class="rooms">${v.rooms.map(r=>{
+        const rk=shade(v.city,r.intensity);
+        return `<div class="room"><span class="dot" style="background:${css(rk)}${rk.rim?";box-shadow:inset 0 0 0 1px hsl(205 26% 80% / .55)":""}"></span>
+        <div><div class="rn">${esc(r.name)}</div><div class="rt">${esc(r.note||"")}</div></div></div>`;
+      }).join("")}</div>`:""}
+
+    ${(v.nights&&v.nights.length&&v.nights[0]!=="—")?`<div class="p-h">When</div>
+      <ul class="nights">${v.nights.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
+
+    ${(() => {
+      const e = v.equiv && VENUES.find(x => x.id === v.equiv);
+      if(!e) return "";
+      const ek = shade(e.city, e.intensity);
+      return `<div class="p-h">Counterpart</div>
+      <button class="equiv" data-go="${esc(e.id)}">
+        <span class="dot" style="background:${css(ek)}${ek.rim?";box-shadow:inset 0 0 0 1px hsl(205 26% 80% / .55)":""}"></span>
+        <span class="t"><span class="cn">${esc(CITIES[e.city].name)}</span><span class="vn">${esc(e.name)}</span></span>
+        <span class="ar">→</span>
+      </button>`;
+    })()}
+
+    ${(v.tags&&v.tags.length)?`<div class="tags">${v.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`:""}
+
+    <div class="links">
+      ${v.links&&v.links.web?`<a href="${esc(v.links.web)}" target="_blank" rel="noopener">Site</a>`:""}
+      ${v.links&&v.links.ra?`<a href="${esc(v.links.ra)}" target="_blank" rel="noopener">Lineups</a>`:""}
+      ${v.links&&v.links.map?`<a href="${esc(v.links.map)}" target="_blank" rel="noopener">Map</a>`:""}
+      ${v.links&&v.links.press?`<a href="${esc(v.links.press)}" target="_blank" rel="noopener">Press</a>`:""}
+    </div>
+
+    <button class="edtoggle" id="edtog">Edit this venue</button>
+    <div id="editor"></div>
+  `;
+  document.getElementById("edtog").onclick=()=>toggleEditor(v);
+  const eq = pscroll.querySelector(".equiv[data-go]");
+  if(eq) eq.onclick = () => {
+    const t = VENUES.find(x => x.id === eq.dataset.go);
+    if(!t) return;
+    if(t.city !== activeCity) openCity(t.city);
+    openVenue(t.id);
+  };
+  panel.classList.add("on"); panel.setAttribute("aria-hidden","false");
+  pscroll.scrollTop=0;
+  if(W>820) layout();
+  hintEl.style.opacity="0";
+  syncURL();
+}
+
+/* ---------------- editor ---------------- */
+function toggleEditor(v){
+  const ed=document.getElementById("editor");
+  if(ed.classList.contains("on")){ ed.classList.remove("on"); return; }
+  ed.classList.add("on");
+  ed.innerHTML = `
+    <div class="f"><label>Commercial → niche / industrial</label>
+      <div class="pick" id="pk">${[1,2,3,4,5].map(i=>{
+        const s=shade(v.city,i);
+        return `<button data-i="${i}" aria-pressed="${i===v.intensity}"><span style="background:${css(s)}${s.rim?";box-shadow:inset 0 0 0 1px hsl(205 26% 80% / .5)":""}"></span></button>`;
+      }).join("")}</div></div>
+    <div class="f"><label>Name</label><input type="text" id="e-name" value="${esc(v.name)}"></div>
+    <div class="f"><label>Area</label><input type="text" id="e-area" value="${esc(v.area||"")}"></div>
+    <div class="f"><label>Capacity — sets bubble size</label><input type="text" id="e-cap" value="${esc(v.cap||"")}" inputmode="numeric"></div>
+    <div class="f"><label>One line</label><input type="text" id="e-line" value="${esc(v.line||"")}"></div>
+    <div class="f"><label>The room</label><textarea id="e-note" rows="5">${esc(v.note||"")}</textarea></div>
+    <div class="f"><label>Tags — comma separated</label><input type="text" id="e-tags" value="${esc((v.tags||[]).join(", "))}"></div>
+    <div class="f"><label>Site URL</label><input type="text" id="e-web" value="${esc(v.links&&v.links.web||"")}"></div>
+    <div class="f"><label>Lineups URL</label><input type="text" id="e-ra" value="${esc(v.links&&v.links.ra||"")}"></div>
+    <div class="erow"><button class="btn-save" id="e-save">Save</button><button class="btn-ghost" id="e-del">Hide venue</button></div>
+    <div id="esave"></div>`;
+  let pick = v.intensity||3;
+  ed.querySelector("#pk").onclick = e=>{
+    const b=e.target.closest("button[data-i]"); if(!b) return;
+    pick = +b.dataset.i;
+    ed.querySelectorAll("#pk button").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  };
+  ed.querySelector("#e-save").onclick = async ()=>{
+    const g=id=>ed.querySelector(id).value.trim();
+    EDITS[v.id] = Object.assign({}, EDITS[v.id], {
+      intensity:pick, name:g("#e-name")||v.name, area:g("#e-area"),
+      cap: parseInt(g("#e-cap").replace(/\D/g,""),10) || v.cap,
+      line:g("#e-line"), note:g("#e-note"),
+      tags:g("#e-tags").split(",").map(s=>s.trim()).filter(Boolean),
+      links:{ web:g("#e-web")||undefined, ra:g("#e-ra")||undefined, map:v.links&&v.links.map }
+    });
+    const ok = await persist();
+    ed.querySelector("#esave").textContent = ok?"Saved to your library":"Saved on this device";
+    rebuild(); openVenue(v.id);
+  };
+  ed.querySelector("#e-del").onclick = async ()=>{
+    EDITS[v.id]=Object.assign({},EDITS[v.id],{hidden:true});
+    await persist(); rebuild(); closePanel(); toast("Hidden");
+  };
+}
+
+function rebuild(silent){
+  compose();
+  if(view==="city"){ layout(); syncLabels(); }
+  else { syncLabels(); }
+}
+
+/* ---------------- add + export ---------------- */
+const btnCluster=document.getElementById("btnCluster"), btnMap=document.getElementById("btnMap");
+function setMode(m){
+  if(m==="map" && !hasGeo(activeCity)) return;
+  mode = m;
+  document.body.classList.toggle("mapmode", m==="map");
+  btnCluster.setAttribute("aria-pressed", String(m==="cluster"));
+  btnMap.setAttribute("aria-pressed", String(m==="map"));
+  pan.tx=0; pan.ty=0;
+  hintEl.textContent = m==="map"
+    ? "Lines point to the true address · drag to move"
+    : "Tap a venue · drag to move the cluster";
+  layout(); syncLabels(); applyFilters(); syncURL();
+}
+const btnProg=document.getElementById("btnProg");
+btnProg.onclick = ()=>{
+  document.getElementById("prog").classList.add("on");
+  document.getElementById("prog").setAttribute("aria-hidden","false");
+  renderProgramme();
+};
+  document.querySelectorAll("#progKinds button").forEach(b=>{
+    b.onclick = ()=>{
+      progKind = b.dataset.kind;
+      document.querySelectorAll("#progKinds button").forEach(x=>
+        x.setAttribute("aria-pressed", String(x.dataset.kind===progKind)));
+      renderProgramme();
+    };
+  });
+document.getElementById("planToggle").onclick = ()=>{
+  const p = document.getElementById("progPlan");
+  const open = p.classList.toggle("shut");
+  document.getElementById("planToggle").setAttribute("aria-expanded", String(!open));
+};
+document.getElementById("progClose").onclick = ()=>{
+  document.getElementById("prog").classList.remove("on");
+  document.getElementById("prog").setAttribute("aria-hidden","true");
+};
+const btnOpen=document.getElementById("btnOpen");
+document.getElementById("tnow").onclick = ()=>{
+  timeAt = null; syncTimebar(); applyFilters(); syncLabels(); tick(); syncURL();
+};
+document.getElementById("thour").oninput = function(){
+  const now = realClock(CITIES[activeCity].tz);
+  timeAt = { day: (timeAt||now).day, mins: (+this.value)*60 };
+  syncTimebar(); applyFilters(); syncLabels(); tick(); syncURL();
+};
+btnOpen.onclick = ()=>{
+  openNow = !openNow;
+  btnOpen.setAttribute("aria-pressed", String(openNow));
+  document.getElementById("timebar").classList.toggle("on", openNow);
+  if(openNow) buildTimebar(); else { timeAt = null; syncTimebar(); tick(); }
+  if(!openNow){
+    hintEl.textContent = mode==="map"
+      ? "Lines point to the true address · drag to move"
+      : "Tap a venue · drag to move the cluster";
+  }
+  applyFilters(); syncLabels(); syncURL();
+};
+btnCluster.onclick = ()=>setMode("cluster");
+btnMap.onclick     = ()=>setMode("map");
+
+document.getElementById("btnAdd").onclick = async ()=>{
+  const name = prompt("Venue name");
+  if(!name) return;
+  const id = "user-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,32)+"-"+Date.now().toString(36);
+  ADDED.push({id, city:activeCity, name, area:"", intensity:3, cap:500, hours:"",
+    line:"", note:"", tags:[], rooms:[], nights:[], links:{}, status:"open", draft:true});
+  await persist(); rebuild(); toast("Added — tap it to fill in");
+};
+document.getElementById("btnShare").onclick = shareView;
+document.getElementById("btnExport").onclick = async ()=>{
+  const out = JSON.stringify({cities:CITIES, venues:VENUES}, null, 2);
+  try{ await navigator.clipboard.writeText(out); toast("JSON copied to clipboard"); }
+  catch(e){ console.log(out); toast("Printed to console"); }
+};
+let tt;
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("on");
+  clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("on"),2200);
+}
+
+/* ---------------- festival programme ---------------- */
+const FEST   = (RAW.events && RAW.events.festivals) || {};
+const EVENTS = (RAW.events && RAW.events.events)    || [];
+const DAYNAME = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTH   = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+let progDate = null;
+let progKind = "club";
+
+const dayKey = d => d.toISOString().slice(0,10);
+const parseDay = s => new Date(s + "T12:00:00Z");
+const toMin = s => { const [h,m] = s.split(":").map(Number); return h*60 + m; };
+const fmtMin = m => String(Math.floor((m%1440)/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+
+function activeFestival(cityId){
+  const today = dayKey(new Date());
+  for(const k in FEST){
+    const f = FEST[k];
+    if(f.city !== cityId) continue;
+    if(today >= f.showFrom && today <= f.to) return Object.assign({ id:k }, f);
+  }
+  return null;
+}
+function festDays(f){
+  const out = [], a = parseDay(f.from), b = parseDay(f.to);
+  for(let d = new Date(a); d <= b; d.setUTCDate(d.getUTCDate()+1)) out.push(dayKey(d));
+  return out;
+}
+const kindOf = id => { const v = VENUES.find(v => v.id === id); return v ? (v.kind||"club") : null; };
+const OPEN_INDEX = {};
+function openBars(date){
+  const wd = parseDay(date).getUTCDay();
+  const out = [];
+  for(const v of VENUES){
+    if(v.city !== activeCity || (v.kind||"club") !== "bar" || !v.open) continue;
+    const w = v.open[wd]; if(!w) continue;
+    out.push({ id:"open-"+v.id+"-"+date, name:"Open", venueId:v.id, venue:v.name, date,
+               start:fmtMin(w[0]), end:fmtMin(w[1]), s:w[0], e:w[1],
+               genres:(v.tags||[]).slice(0,2), price:null, isOpen:true });
+  }
+  out.forEach(o => OPEN_INDEX[o.id] = o);
+  return out;
+}
+function allItems(){
+  const f = activeFestival(activeCity);
+  if(f) festDays(f).forEach(d => openBars(d));
+  return EVENTS.concat(Object.values(OPEN_INDEX));
+}
+function itemsOn(f, date){
+  const evs = eventsOn(f, date);
+  return progKind === "bar"
+    ? evs.concat(openBars(date)).sort((a,b) => a.s - b.s)
+    : evs;
+}
+const eventsOn = (f, date) => EVENTS
+  .filter(e => e.festival === f.id && e.date === date)
+  .filter(e => e.venueId && kindOf(e.venueId) === progKind)
+  .map(e => {
+    const s = toMin(e.start);
+    let en = e.dur ? s + e.dur : toMin(e.end);
+    if(!e.dur && en <= s) en += 1440;             // runs past midnight
+    return Object.assign({}, e, { s, e: en });
+  })
+  .sort((a,b) => a.s - b.s || a.name.localeCompare(b.name));
+
+function hop(aId, bId){
+  const A = VENUES.find(v=>v.id===aId), B = VENUES.find(v=>v.id===bId);
+  if(!A || !B || A.lat==null || B.lat==null) return null;
+  const R = 6371, rad = x => x*Math.PI/180;
+  const dLat = rad(B.lat-A.lat), dLon = rad(B.lon-A.lon);
+  const h = Math.sin(dLat/2)**2 + Math.cos(rad(A.lat))*Math.cos(rad(B.lat))*Math.sin(dLon/2)**2;
+  const km = 2*R*Math.asin(Math.sqrt(h));
+  return { km, mins: Math.max(5, Math.round(km/16*60) + 6) };   // ~16km/h door to door
+}
+
+/* ---- the grid ---- */
+const PX_PER_HOUR = () => (innerWidth < 700 ? 54 : 78);
+const CYCLE = { "": "going", going: "friends", friends: "maybe", maybe: "" };
+
+function renderProgramme(){
+  const f = activeFestival(activeCity); if(!f) return;
+  const days = festDays(f);
+  if(!progDate || !days.includes(progDate)){
+    const today = dayKey(new Date());
+    progDate = days.find(d => d >= today) || days[days.length-1];
+  }
+  document.getElementById("progTitle").textContent = f.short;
+  document.getElementById("progSub").textContent =
+    f.name + " · " + parseDay(f.from).getUTCDate() + "–" + parseDay(f.to).getUTCDate()
+    + " " + MONTH[parseDay(f.to).getUTCMonth()];
+
+  const tabs = document.getElementById("progDays");
+  tabs.innerHTML = "";
+  days.forEach(d => {
+    const dt = parseDay(d), n = itemsOn(f, d).length;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(d === progDate));
+    b.innerHTML = `<b>${DAYNAME[dt.getUTCDay()]}</b><i>${dt.getUTCDate()}</i>` +
+                  (n ? `<u>${n}</u>` : `<u class="none">–</u>`);
+    b.onclick = () => { progDate = d; renderProgramme(); };
+    tabs.appendChild(b);
+  });
+
+  const evs = itemsOn(f, progDate);
+  const body = document.getElementById("progBody");
+  if(!evs.length){
+    body.innerHTML = `<p class="prog-empty">Nothing listed for this day yet.</p>`;
+    countMarks(); return;
+  }
+
+  const t0 = Math.floor(Math.min(...evs.map(e=>e.s))/60)*60;
+  const t1 = Math.ceil (Math.max(...evs.map(e=>e.e))/60)*60;
+  const pph = PX_PER_HOUR(), W = (t1-t0)/60*pph;
+  const x = m => (m-t0)/60*pph;
+
+  const rows = [];
+  evs.forEach(e => {
+    let r = rows.find(r => r.venueId === e.venueId);
+    if(!r){
+      const v = VENUES.find(v => v.id === e.venueId);
+      rows.push(r = { venue: v ? v.name : e.venue, venueId:e.venueId, items:[], lanes:[] });
+    }
+    r.items.push(e);
+  });
+  const LH = 50;
+  rows.forEach(r => {
+    r.items.forEach(e => {
+      let i = r.lanes.findIndex(l => l.every(x => e.s >= x.e || e.e <= x.s));
+      if(i < 0){ r.lanes.push([e]); i = r.lanes.length - 1; } else r.lanes[i].push(e);
+      e.lane = i;
+    });
+  });
+
+  let ticks = "";
+  for(let m = t0; m <= t1; m += 60)
+    ticks += `<span class="tick" style="left:${x(m)}px">${fmtMin(m)}</span>`;
+
+  body.innerHTML = `
+    <div class="grid-scroll"><div class="grid" style="width:${W+8}px">
+      <div class="ruler">${ticks}</div>
+      ${rows.map(r => `
+        <div class="row">
+          <div class="rowlab"><b>${esc(r.venue)}</b></div>
+          <div class="lane" style="height:${r.lanes.length*LH}px">
+            ${[...Array(Math.round((t1-t0)/60))].map((_,i)=>
+              `<span class="hour" style="left:${i*pph}px;width:${pph}px"></span>`).join("")}
+            ${r.items.map(e => {
+              const st = (PLAN[e.id] || "") + (e.isOpen ? " isopen" : "");
+              const w = Math.max(58, x(e.e)-x(e.s));
+              return `<button class="ev ${st}${w<96?" tight":""}" data-ev="${esc(e.id)}"${e.isOpen?' data-open="1"':""}${w<96?' data-tight="1"':""}
+                style="left:${x(e.s)}px;width:${w}px;top:${e.lane*LH+3}px;height:${LH-6}px">
+                <span class="hd"><b>${esc(e.name)}</b>${PLAN[e.id]?`<u>${PLAN[e.id]}</u>`:""}</span><i>${e.start}–${e.endEst?"~":""}${e.end}${e.price?" · "+esc(e.price):""}${(e.genres&&e.genres.length)?" · "+esc(e.genres.slice(0,2).join(", ")):""}</i></button>`;
+            }).join("")}
+          </div>
+        </div>`).join("")}
+    </div></div>`;
+
+  body.querySelectorAll(".ev").forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.ev;
+      const next = CYCLE[PLAN[id] || ""];
+      if(next) PLAN[id] = next; else delete PLAN[id];
+      savePlan();
+      const mark = PLAN[id] || "";
+      el.className = "ev " + mark + (el.dataset.open ? " isopen" : "")
+        + (el.dataset.tight ? " tight" : "");        // repaint in place, do not rebuild
+      let chip = el.querySelector("u");
+      if(mark){
+        if(!chip){ chip = document.createElement("u"); el.querySelector(".hd").appendChild(chip); }
+        chip.textContent = mark;
+      } else if(chip) chip.remove();
+      countMarks();
+    };
+  });
+  countMarks();
+}
+/* ---- the shortlist, on demand ---- */
+function euros(p){ const m = /([\d]+[.,]?\d*)/.exec(p||""); return m ? parseFloat(m[1].replace(",",".")) : null; }
+
+function renderPlan(){
+  const body = document.getElementById("planBody");
+  const picks = allItems()
+    .filter(e => PLAN[e.id])
+    .map(e => { const s = toMin(e.start); let en = e.dur ? s + e.dur : toMin(e.end);
+                if(!e.dur && en <= s) en += 1440;
+                return Object.assign({}, e, { s, e: en, mark: PLAN[e.id] }); })
+    .sort((a,b) => a.date.localeCompare(b.date) || a.s - b.s);
+
+  if(!picks.length){
+    body.innerHTML = `<p class="prog-empty">Nothing shortlisted. Tap an event to cycle it
+      through going, friends and maybe.</p>`;
+    return;
+  }
+
+  const days = [...new Set(picks.map(p => p.date))];
+  let spend = 0;
+  const out = days.map(date => {
+    const dt = parseDay(date);
+    const onDay = picks.filter(p => p.date === date);
+    const mine  = onDay.filter(p => p.mark === "going" && !p.isOpen);
+    let dayCost = 0;
+    const rows = onDay.map((p, i) => {
+      const c = euros(p.price); if(p.mark === "going" && c) dayCost += c;
+      const bits = [p.isOpen ? "open all evening" : p.venue, p.price || null,
+        (p.genres && p.genres.length) ? p.genres.slice(0,2).join(", ") : null].filter(Boolean);
+      let block = `<div class="pk ${p.mark}" data-drop="${esc(p.id)}" title="Tap to remove">
+        <span class="pk-t">${p.start}–${p.endEst?"~":""}${p.end}</span>
+        <span class="pk-b"><b>${esc(p.isOpen ? p.venue : p.name)}</b><i>${esc(bits.join("  ·  "))}</i></span>
+        <span class="pk-m">${p.mark}</span></div>`;
+      if(p.mark !== "going" || p.isOpen) return block;
+      const nxt = mine[mine.indexOf(p) + 1];
+      if(!nxt) return block;
+      const gap = nxt.s - p.e, h = hop(p.venueId, nxt.venueId);
+      if(gap < 0){
+        block += `<div class="pk-link bad">overlaps ${esc(nxt.name)} by ${-gap} min</div>`;
+      }else{
+        const t = h ? `${h.km.toFixed(1)} km · about ${h.mins} min` : "distance unknown";
+        const tight = h && gap < h.mins;
+        block += `<div class="pk-link${tight ? " bad" : ""}">${gap} min · ${t}${
+          tight ? " · tighter than the journey" : ""}</div>`;
+      }
+      return block;
+    }).join("");
+    spend += dayCost;
+    return `<div class="pk-day"><h4>${DAYNAME[dt.getUTCDay()]} ${dt.getUTCDate()}
+      ${dayCost ? `<span>€${dayCost.toFixed(2)}</span>` : ""}</h4>${rows}</div>`;
+  }).join("");
+
+  const priced = picks.filter(p => p.mark === "going" && euros(p.price)).length;
+  const going  = picks.filter(p => p.mark === "going").length;
+  const html = out + (spend
+    ? `<div class="pk-total">€${spend.toFixed(2)} across ${priced} of ${going}
+       — the rest have no price published</div>` : "");
+  body.innerHTML = html;
+  body.querySelectorAll("[data-drop]").forEach(row => {
+    row.onclick = () => {
+      delete PLAN[row.dataset.drop];
+      savePlan(); countMarks();
+      if(document.getElementById("prog").classList.contains("on")) renderProgramme();
+    };
+  });
+}
+
+function countMarks(){
+  const n = st => allItems().filter(e => PLAN[e.id] === st).length;
+  const g = n("going"), fr = n("friends"), m = n("maybe");
+  const txt = (g||fr||m) ? g+" going · "+fr+" friends · "+m+" maybe" : "tap to shortlist";
+  document.getElementById("progCount").textContent = txt;
+  document.getElementById("planSum").textContent = txt;
+  renderPlan();
+}
+
+/* ---------------- shareable state ---------------- */
+const SHARE_BASE = "https://joshmeisterpnj.github.io/netherrealm/";
+
+function encodeState(){
+  if(!activeCity) return "";
+  let h = activeCity;
+  if(activeVenue) h += "/" + activeVenue;
+  const p = [];
+  if(mode === "cluster" && hasGeo(activeCity)) p.push("v=cluster");   // map is the default
+  if(openNow) p.push("open=1");
+  if(timeAt)  p.push("t=" + timeAt.day + "-" + Math.floor(timeAt.mins/60));
+  if(levels.size < 5) p.push("lv=" + [...levels].sort().join(""));
+  return h + (p.length ? "?" + p.join("&") : "");
+}
+let muteURL = false;
+function syncURL(){
+  if(muteURL) return;
+  history.replaceState(null, "", "#" + encodeState());
+}
+function parseHash(){
+  const raw = location.hash.replace(/^#/, "");
+  const [path, query] = raw.split("?");
+  const [c, vid] = (path || "").split("/");
+  return { c, vid, q: new URLSearchParams(query || "") };
+}
+function applyStateParams(q){
+  const lv = q.get("lv");
+  if(lv){
+    const set = new Set(lv.split("").map(Number).filter(n => n>=1 && n<=5));
+    if(set.size) levels = set;
+  }
+  if(q.get("v") === "cluster" && mode !== "cluster"){
+    mode = "cluster";
+    document.body.classList.remove("mapmode");
+    btnCluster.setAttribute("aria-pressed","true");
+    btnMap.setAttribute("aria-pressed","false");
+    layout();
+  }
+  const t = q.get("t");
+  if(t){
+    const [d,h] = t.split("-").map(Number);
+    if(d>=0 && d<=6 && h>=0 && h<=23) timeAt = { day:d, mins:h*60 };
+  }
+  if(q.get("open") === "1"){
+    openNow = true;
+    document.getElementById("btnOpen").setAttribute("aria-pressed","true");
+    document.getElementById("timebar").classList.add("on");
+    buildTimebar();
+  }
+  hintEl.textContent = mode === "map"
+    ? "Lines point to the true address · drag to move"
+    : "Tap a venue · drag to move the cluster";
+  syncTimebar(); syncRamp(); applyFilters(); syncLabels(); tick();
+}
+async function shareView(){
+  const url = SHARE_BASE + "#" + encodeState();
+  try{
+    if(navigator.share){ await navigator.share({ title:"netherRealm", url }); return; }
+  }catch(e){ if(e && e.name === "AbortError") return; }
+  try{ await navigator.clipboard.writeText(url); toast("Link copied"); }
+  catch(e){ console.log(url); toast("Link in console"); }
+}
+
+/* ---------------- clock ---------------- */
+function phaseOf(h){
+  if(h>=5&&h<11) return "after hours";
+  if(h>=11&&h<17) return "daylight";
+  if(h>=17&&h<22) return "warm up";
+  if(h>=22||h<1) return "doors";
+  return "peak";
+}
+function tick(){
+  const tz = activeCity ? CITIES[activeCity].tz : "Europe/London";
+  if(timeAt && activeCity){
+    document.getElementById("clockT").textContent =
+      DAYS[timeAt.day]+" "+hhmm(Math.floor(timeAt.mins/60)*60)+" "+CITIES[activeCity].name.slice(0,3).toUpperCase();
+    document.getElementById("clockP").textContent = "time travel";
+    return;
+  }
+  const now = new Date();
+  const s = new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
+  const h = +new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",hour12:false}).format(now);
+  document.getElementById("clockT").textContent = s + " " + (activeCity?CITIES[activeCity].name.slice(0,3).toUpperCase():"LDN");
+  document.getElementById("clockP").textContent = phaseOf(h);
+}
+setInterval(tick, 20000);
+setInterval(()=>{ if(openNow) applyFilters(); }, 30000);
+
+/* ---------------- boot ---------------- */
+document.getElementById("brandCount").textContent = Object.keys(CITIES).length + " cities";
+resize(); syncLabels(); tick(); setCityVars(null);
+requestAnimationFrame(frame);
+function route(){
+  const { c, vid, q } = parseHash();
+  if(!CITIES[c]) return;
+  muteURL = true;
+  openCity(c);
+  applyStateParams(q);
+  if(vid && VENUES.some(v=>v.id===vid)) openVenue(vid);
+  muteURL = false;
+  syncURL();
+}
+route();
+addEventListener("hashchange", ()=>{
+  const { c, vid, q } = parseHash();
+  if(!CITIES[c]){ if(view!=="cities") goHome(); return; }
+  if(c!==activeCity || q.toString()){
+    muteURL = true;
+    if(c!==activeCity) openCity(c);
+    applyStateParams(q);
+    muteURL = false;
+  }
+  if(vid && vid!==activeVenue && VENUES.some(v=>v.id===vid)) openVenue(vid);
+  else if(!vid && activeVenue) closePanel();
+});
+</script>
+
+</body>
+</html>
